@@ -123,16 +123,13 @@ body::after {
 
   position: relative;
   overflow: hidden;
-  background: var(--c-soft);
-  border: 2px solid transparent;
+  background: #fff;
+  border: 1px solid #e8dfed;
   border-radius: 20px;
-  padding: 22px 20px 26px;
-  transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  align-items: center;
-  text-align: center;
+  padding: 14px;
+  box-shadow: 0 4px 16px rgba(45, 28, 62, .05);
+  min-width: 0;
+  text-align: left;
 }
 
 /* Цвет каждого магазина */
@@ -182,64 +179,34 @@ body::after {
 .store-card.wildberries h3::before { content: "🛍️ "; }
 .store-card.ozon h3::before { content: "📦 "; }
 
-.store-card p {
-  color: var(--ink);
-  font-size: 1.05em;
-  font-weight: 600;
-  margin-top: 10px;
-}
+.store-card h3 { text-align: center; }
 
-.store-card:hover {
-  transform: translateY(-5px);
-  border-color: var(--c);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
-}
-
-/* ===== Список сверок внутри плашки ===== */
-.store-items {
-  width: 100%;
-  margin-top: 16px;
-  flex-grow: 1;
+/* Neutral rows keep the platform accent in the heading, not on every link. */
+.store-items { min-width: 0; margin-top: 12px; }
+.store-items ul { list-style: none; padding: 0; margin: 0; }
+.store-items li:not(:last-child) { margin-bottom: 5px; }
+.store-items a {
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-}
-
-.store-items ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  width: 100%;
-}
-
-.store-items li:not(:last-child) { margin-bottom: 8px; }
-
-.store-items a {
-  display: block;
-  min-height: 44px;
+  justify-content: center;
+  min-height: 48px;
   text-decoration: none;
   overflow-wrap: anywhere;
-  padding: 14px 16px;
-  background: #ffffff;
-  border-radius: 12px;
-  border-left: 5px solid var(--c);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
-  cursor: pointer;
-  transition: all 0.2s;
+  padding: 7px 10px;
+  border: 1px solid #ece8ef;
+  border-radius: 10px;
   color: var(--ink);
-  font-size: 1.1em;
-  font-weight: 600;
   text-align: left;
+  background: #fcfbfd;
 }
-
-/* При наведении сверка заливается цветом магазина */
-.store-items a:hover,
-.store-items a:focus-visible {
-  background: var(--c);
-  color: var(--c-ink);
-  transform: translateX(5px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+.store-items a:hover, .store-items a:focus-visible {
+  border-color: var(--c-dark);
+  background: var(--c-soft);
 }
+.tool-title { font-weight: 700; font-size: .99rem; line-height: 1.26; }
+.tool-description { color: #56545b; font-size: .81rem; line-height: 1.28; margin-top: 2px; }
+.store-group { border-top: 1px solid #ece8ef; margin-top: 11px; padding-top: 9px; }
+.store-group h4 { margin: 0 0 6px; font-size: .95rem; line-height: 1.3; }
 
 /* Экраны */
 .screen {
@@ -463,4 +430,4 @@ body::after {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 300px;
-}
+}

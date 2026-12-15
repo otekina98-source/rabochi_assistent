@@ -1,32 +1,8 @@
 const ymChecks = [
-{
-id: 'shk-reestr',
-title: 'Сверка ШК и реестр',
-path: 'data/yandex-market/shk-reestr/index.html'
-},
-{
-id: 'akt-reestr',
-title: 'Сверка АКТ и реестр',
-path: 'data/yandex-market/akt-reestr/index.html'
-},
-{
-id: 'gruzomesta',
-title: 'Сверка по грузоместам',
-path: 'data/yandex-market/gruzomesta/index.html'
-},
-{
-id: 'podpis-etiketok',
-title: 'Подпись этикеток',
-path: 'data/yandex-market/podpis-etiketok/index.html'
-},
-{
-id: 'vycherk-zakazov',
-title: 'Вычерк заказов',
-path: 'data/yandex-market/vycherk-zakazov/index.html'
-},
-{
-id: 'otmeny',
-title: 'Отмены Яндекс',
-path: 'data/yandex-market/otmeny/index.html'
-},
+    { id: 'shk-reestr', title: 'Этикетки ↔ реестр 1С', description: 'PDF с этикетками и номера из 1С', path: 'data/yandex-market/shk-reestr/index.html' },
+    { id: 'akt-reestr', title: 'Акт ↔ реестр 1С', description: 'Акт в PDF и номера из 1С', path: 'data/yandex-market/akt-reestr/index.html' },
+    { id: 'gruzomesta', title: 'Сверка грузомест', description: 'Количество мест по заказам в ЛК и 1С', path: 'data/yandex-market/gruzomesta/index.html' },
+    { id: 'podpis-etiketok', title: 'Подпись этикеток', description: 'Добавить названия товаров на этикетки', path: 'data/yandex-market/podpis-etiketok/index.html' },
+    { id: 'vycherk-zakazov', title: 'Вычерк заказов из акта', description: 'Отметить нужные заказы в PDF', path: 'data/yandex-market/vycherk-zakazov/index.html' },
+    { id: 'otmeny', title: 'Отмены ↔ реестр 1С', description: 'Найти отменённые заказы в реестре', path: 'data/yandex-market/otmeny/index.html' },
 ];
