@@ -1,7 +1,7 @@
 const stores = [
-    { id: 'yandex', title: 'ЯндексМаркет', class: 'yandex', items: ymChecks },
-    { id: 'wildberries', title: 'ВБ', class: 'wildberries', items: wbChecks },
-    { id: 'ozon', title: 'ОЗОН', class: 'ozon', items: ozonChecks }
+    { id: 'yandex', title: 'Яндекс Маркет', class: 'yandex', items: ymChecks },
+    { id: 'wildberries', title: 'Wildberries', class: 'wildberries', items: wbChecks },
+    { id: 'ozon', title: 'Ozon', class: 'ozon', items: ozonChecks }
 ];
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -10,20 +10,34 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('closeInstructionButton').addEventListener('click', closeInstruction);
 });
 
+const pickingGroupTitle = 'Лист подбора и этикетки';
+
+function storeTool(item) {
+    return `<li><a href="${item.path}">
+        <span class="tool-title">${item.title}</span>
+        <span class="tool-description">${item.description}</span>
+    </a></li>`;
+}
+
 function renderStores() {
     const grid = document.getElementById('storesGrid');
-    grid.innerHTML = stores.map(store => `
-        <div class="store-card ${store.class}">
-            <h3>${store.title}</h3>
-            <div class="store-items">
-                <ul>
-                    ${store.items.map(item => `
-                        <li><a href="${item.path}">${item.title}</a></li>
-                    `).join('')}
-                </ul>
-            </div>
-        </div>
-    `).join('');
+    grid.innerHTML = stores.map(store => {
+        const tools = store.items.filter(item => !item.group);
+        const picking = store.items.filter(item => item.group === 'picking');
+        const pickingId = store.id + '-picking-title';
+        return `
+            <section class="store-card ${store.class}" aria-labelledby="${store.id}-title">
+                <h3 id="${store.id}-title">${store.title}</h3>
+                <div class="store-items">
+                    <ul>${tools.map(storeTool).join('')}</ul>
+                    ${picking.length ? `
+                        <div class="store-group">
+                            <h4 id="${pickingId}">${pickingGroupTitle}</h4>
+                            <ul aria-labelledby="${pickingId}">${picking.map(storeTool).join('')}</ul>
+                        </div>` : ''}
+                </div>
+            </section>`;
+    }).join('');
 }
 
 function openInstruction(store, item) {
@@ -37,7 +51,7 @@ function openInstruction(store, item) {
                 
                 <div class="instruction-section">
                     <h3> Что это за сайт?</h3>
-                    <p><strong>Рабочий Ассистент</strong> — это единая платформа для сбора всех сверок и инструкций по работе с маркетплейсами (ЯндексМаркет, ОЗОН, Wildberries).</p>
+                    <p><strong>Рабочий Ассистент</strong> — это единая платформа для сбора всех сверок и инструкций по работе с маркетплейсами (Яндекс Маркет, Ozon, Wildberries).</p>
                     <p><strong>Цель:</strong> собрать все необходимые инструменты в одном месте для удобной и быстрой работы.</p>
                 </div>
 
@@ -51,27 +65,27 @@ function openInstruction(store, item) {
                     <h3>📚 Разделы сайта</h3>
                     <h4>Инструкция</h4>
                     <p>Здесь описано, как пользоваться сайтом. Выберите инструмент ниже — название ведёт на его страницу.</p>
-                    <h4>🚚 ЯндексМаркет</h4>
+                    <h4>🚚 Яндекс Маркет</h4>
                     <ul>
-                        <li><a href="data/yandex-market/shk-reestr/index.html" class="sverka-link">Сверка ШК и реестр</a> — Загрузите PDF с ШК и вставьте реестр номеров из 1С, затем сравните списки.</li>
-                        <li><a href="data/yandex-market/akt-reestr/index.html" class="sverka-link">Сверка АКТ и реестр</a> — Загрузите акт в PDF и вставьте реестр номеров из 1С, чтобы найти расхождения.</li>
-                        <li><a href="data/yandex-market/gruzomesta/index.html" class="sverka-link">Сверка по грузоместам</a> — Загрузите Excel из ЛК и добавьте реестр 1С, затем сравните количество грузомест.</li>
+                        <li><a href="data/yandex-market/shk-reestr/index.html" class="sverka-link">Этикетки ↔ реестр 1С</a> — Загрузите PDF с ШК и вставьте реестр номеров из 1С, затем сравните списки.</li>
+                        <li><a href="data/yandex-market/akt-reestr/index.html" class="sverka-link">Акт ↔ реестр 1С</a> — Загрузите акт в PDF и вставьте реестр номеров из 1С, чтобы найти расхождения.</li>
+                        <li><a href="data/yandex-market/gruzomesta/index.html" class="sverka-link">Сверка грузомест</a> — Вставьте номера и количество грузомест из ЛК и из реестра 1С, затем сравните.</li>
                         <li><a href="data/yandex-market/podpis-etiketok/index.html" class="sverka-link">Подпись этикеток</a> — Загрузите реестр 1С, этикетки PDF, прайс и список заказов из ЛК; подпишите этикетки товаров. Останутся заказы с количеством 1 из реестра.</li>
-                        <li><a href="data/yandex-market/vycherk-zakazov/index.html" class="sverka-link">Вычерк заказов</a> — Загрузите PDF-акт и добавьте номера ранее отгруженных заказов, чтобы выделить их в акте.</li>
-                        <li><a href="data/yandex-market/otmeny/index.html" class="sverka-link">Отмены Яндекс</a> — Вставьте номера отменённых заказов из ЛК и номера из реестра 1С; найдите совпадения — заказы, которые нужно отменить в 1С.</li>
+                        <li><a href="data/yandex-market/vycherk-zakazov/index.html" class="sverka-link">Вычерк заказов из акта</a> — Загрузите PDF-акт и добавьте номера ранее отгруженных заказов, чтобы выделить их в акте.</li>
+                        <li><a href="data/yandex-market/otmeny/index.html" class="sverka-link">Отмены ↔ реестр 1С</a> — Вставьте номера отменённых заказов из ЛК и номера из реестра 1С; найдите совпадения — заказы, которые нужно отменить в 1С.</li>
                     </ul>
-                    <h4>🏪 ОЗОН</h4>
+                    <h4>🏪 Ozon</h4>
                     <ul>
-                        <li><a href="data/ozon/list-reestr/index.html" class="sverka-link">Сверка Лист подбора(отгрузки) и реестр</a> — Загрузите лист подбора или отгрузки в PDF и добавьте реестр 1С, затем сравните номера отправлений.</li>
-                        <li><a href="data/ozon/otmenennye-zakazy/index.html" class="sverka-link">Сверка реестра 1С и отменённых заказов</a> — Загрузите реестр 1С и файл отменённых заказов из ЛК Ozon; получите список заказов, которые нужно отменить в 1С.</li>
-                        <li><a href="data/ozon/podbor-stickers/index.html" class="sverka-link">Сортировка ЛП и ШК по порядку БЕЗ картинок</a> — Загрузите прайс Excel, лист подбора PDF и наклейки PDF; скачайте лист подбора без картинок и наклейки в одном алфавитном порядке.</li>
-                        <li><a href="data/ozon/sortirovka-LP-kartinki/index.html" class="sverka-link">Сортировка ЛП и ШК с картинками</a> — Загрузите лист сборки PDF, этикетки PDF, прайс и заказы из 1С; скачайте Excel с фото и PDF с ШК в порядке строк листа.</li>
+                        <li><a href="data/ozon/list-reestr/index.html" class="sverka-link">Лист отгрузки ↔ реестр 1С</a> — Загрузите лист отгрузки в PDF и добавьте реестр 1С, затем сравните номера отправлений.</li>
+                        <li><a href="data/ozon/otmenennye-zakazy/index.html" class="sverka-link">Отмены ↔ реестр 1С</a> — Загрузите реестр 1С и файл отменённых заказов из ЛК Ozon; получите список заказов, которые нужно отменить в 1С.</li>
+                        <li><a href="data/ozon/podbor-stickers/index.html" class="sverka-link">Лист подбора и этикетки: без фото</a> — Загрузите прайс Excel, лист сборки PDF и этикетки PDF; скачайте лист подбора в Excel или PDF и отдельный PDF с этикетками в порядке листа.</li>
+                        <li><a href="data/ozon/sortirovka-LP-kartinki/index.html" class="sverka-link">Лист подбора и этикетки: с фото товаров</a> — Загрузите лист сборки PDF, этикетки PDF, прайс и заказы из 1С; скачайте лист с фото в Excel или PDF и отдельно PDF с этикетками в порядке строк.</li>
                     </ul>
                     <h4>🏪 Wildberries</h4>
                     <ul>
-                        <li><a href="data/wildberries/couriers/index.html" class="sverka-link">Курьеры экспресс</a> — Загрузите Excel с данными курьеров, выберите даты, статус и склады; скачайте два Word-файла — с наименованиями и без.</li>
-                        <li><a href="data/wildberries/wb-lp-pics/index.html" class="sverka-link">Сортировка ЛП и ШК по порядку С картинками</a> — Загрузите лист подбора PDF, этикетки ШК PDF, прайс и заказы из 1С; скачайте Excel с фото и этикетками, а также PDF с ШК в том же порядке.</li>
-                        <li><a href="data/wildberries/wb-lp-no-pics/index.html" class="sverka-link">Сортировка ЛП и ШК по порядку БЕЗ картинок</a> — Загрузите те же четыре файла, что и в варианте с картинками; скачайте Excel только с колонками «№ документа», «№ задания», «Наименование 1С», «Артикул», «Стикер» и отдельный PDF с ШК в том же порядке.</li>
+                        <li><a href="data/wildberries/couriers/index.html" class="sverka-link">Курьеры Экспресс</a> — Загрузите Excel с данными курьеров, выберите даты, статус и склады; скачайте два Word-файла — с наименованиями и без.</li>
+                        <li><a href="data/wildberries/wb-lp-pics/index.html" class="sverka-link">Лист подбора и этикетки: с фото товаров</a> — Загрузите лист подбора PDF, этикетки ШК PDF, прайс и заказы из 1С; скачайте лист с фото в Excel или PDF и отдельно PDF с этикетками в том же порядке.</li>
+                        <li><a href="data/wildberries/wb-lp-no-pics/index.html" class="sverka-link">Лист подбора и этикетки: без фото</a> — Загрузите те же четыре файла, что и в варианте с картинками; скачайте лист в Excel или PDF с колонками «№ документа», «№ задания», «Наименование 1С», «Артикул», «Стикер» и отдельный PDF с ШК в том же порядке.</li>
                     </ul>
                 </div>
 
