@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>🛠️ Рабочий Ассистент</title>
     <link rel="icon" type="image/png" href="favicon.png">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=guide-bottom-1">
     <link rel="icon" type="image/x-icon" href="favicon.ico">
 </head>
 <body>
@@ -15,8 +15,6 @@
             <p class="subtitle">Инструкции и сверки по магазинам</p>
         </header>
 
-        <button type="button" class="guide-btn" id="guideButton" aria-controls="instructionScreen" aria-expanded="false">📖 Инструкция по работе с сайтом</button>
-
         <div class="stores-grid" id="storesGrid"></div>
 
         <!-- Экран инструкции -->
@@ -25,6 +23,8 @@
             <div id="instructionContent"></div>
         </div>
     </div>
+
+    <button type="button" class="guide-btn" id="guideButton" aria-controls="instructionScreen" aria-expanded="false">📖 Инструкция по работе с сайтом</button>
 
     <script src="data/general/instructions.js"></script>
     <script src="data/yandex-market/checks.js"></script>
