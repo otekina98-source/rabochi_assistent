@@ -11,7 +11,7 @@
   overflow-wrap: anywhere;
 }
 .file-help summary { cursor: pointer; font-weight: 650; }
-.file-help summary:focus-visible, .file-help a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.file-help summary:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .file-help p { margin: .45rem 0; }
 .file-help pre {
   padding: .35rem .5rem;
@@ -21,7 +21,6 @@
   font: .9em/1.5 ui-monospace, monospace;
   user-select: text;
 }
-.file-help a { color: inherit; text-decoration: underline; text-underline-offset: .15em; display: inline-block; margin-top: .35rem; }
 .status.error ~ .file-help-retry[data-after-error] { display: block; }
 .file-help-retry[data-after-error] {
   display: none;
