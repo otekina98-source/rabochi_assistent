@@ -12,6 +12,7 @@
     <script src="../../wildberries/wb-lp-pics/vendor/pdf.min.js"></script>
     <script src="../../wildberries/wb-lp-pics/vendor/pdf-lib.min.js"></script>
     <link rel="stylesheet" href="../../../brand/ozon.css">
+    <link rel="stylesheet" href="../../../assets/picking-layout.css?v=1">
 </head>
 <body>
     <div class="container">
@@ -87,6 +88,7 @@
                 </div>
             </div>
         </div>
+        <p class="picking-ready" role="status" data-start="startBtn" data-inputs="docxStatus|лист сборки;shkStatus|этикетки;priceStatus|прайс 1С;ordersStatus|заказы из 1С">Готово 0 из 4. Осталось загрузить: лист сборки, этикетки, прайс 1С, заказы из 1С.</p>
         <button class="start-btn" id="startBtn" disabled>📦 СОБРАТЬ ЛИСТ ПОДОБРА</button>
         <div id="progressSection" class="progress-section hidden">
             <div class="progress-stats">
@@ -102,10 +104,20 @@
         <div id="resultsSection" class="results-section hidden">
             <h3>📊 Результат</h3>
             <div class="summary" id="summary"></div>
-            <div class="download-row">
-                <button class="export-btn primary" id="downloadBtn" disabled>📥 Скачать Лист подбора (Excel)</button>
-                <button class="export-btn primary" id="downloadPickingPdfBtn" type="button" disabled>📄 Скачать Лист подбора (PDF)</button>
-                <button class="export-btn primary" id="downloadShkBtn" disabled>📥 Скачать ШК по порядку (PDF)</button>
+            <div class="download-row picking-downloads">
+                <div class="picking-download-group" role="group" aria-label="Лист подбора">
+                    <h4>Лист подбора</h4>
+                    <div class="picking-download-group__actions">
+                        <button class="export-btn primary" id="downloadBtn" disabled aria-label="Скачать лист подбора в Excel">Excel</button>
+                        <button class="export-btn primary" id="downloadPickingPdfBtn" type="button" disabled aria-label="Скачать лист подбора в PDF">PDF</button>
+                    </div>
+                </div>
+                <div class="picking-download-group" role="group" aria-label="Этикетки по порядку">
+                    <h4>Этикетки по порядку</h4>
+                    <div class="picking-download-group__actions">
+                        <button class="export-btn primary" id="downloadShkBtn" disabled aria-label="Скачать этикетки по порядку в PDF">PDF</button>
+                    </div>
+                </div>
             </div>
             <h4 class="preview-title">Предпросмотр строк</h4>
             <div class="table-wrapper">
@@ -124,5 +136,6 @@
     <script src="picking-core.js?v=1"></script>
     <script src="picking-xlsx.js?v=1"></script>
     <script src="picking-page.js?v=1"></script>
+    <script src="../../../assets/picking-readiness.js?v=1"></script>
 </body>
 </html>
