@@ -5,8 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Сортировка ЛП и ШК по порядку С картинками — Wildberries</title>
     <link rel="stylesheet" href="styles.css">
-    <link rel="stylesheet" href="../../../assets/site.css?v=3">
-    <link rel="stylesheet" href="../../../assets/themes.css">
     <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("ra-theme")||"light")}catch(e){}</script>
     <script src="vendor/xlsx.full.min.js"></script>
     <script src="vendor/jszip.min.js"></script>
@@ -114,6 +112,7 @@
             <div class="summary" id="summary"></div>
             <div class="download-row">
                 <button class="export-btn primary" id="downloadBtn" disabled>📥 Скачать Лист подбора (Excel)</button>
+                <button class="export-btn primary" id="downloadPickingPdfBtn" type="button" disabled>📄 Скачать Лист подбора (PDF)</button>
                 <button class="export-btn primary" id="downloadShkBtn" disabled>📥 Скачать ШК по порядку (PDF)</button>
             </div>
             <h4 class="preview-title">Предпросмотр строк</h4>
@@ -129,10 +128,9 @@
         </div>
     </div>
 
-    <script src="script.js?v=14"></script>
+    <script src="../../yandex-market/podpis-etiketok/fontkit.local.js?v=2"></script>
+    <script src="../../../assets/picking-pdf.js?v=1"></script>
+    <script src="script.js?v=15"></script>
 
-    <script src="../../../assets/audio.js?v=4"></script>
-    <script src="../../../assets/themes.js"></script>
-    <script src="../../../assets/theme.js"></script>
 </body>
 </html>

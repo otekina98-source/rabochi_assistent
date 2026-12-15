@@ -1164,6 +1164,10 @@ document.addEventListener('DOMContentLoaded', () => {
     setupZones();
 
     document.getElementById('btnStartProcess').addEventListener('click', startProcessing);
+    PickingPDF.mirror('downloadPickingPdfBtn', 'exportListBtn');
+    PickingPDF.bind('downloadPickingPdfBtn', () => PickingPDF.yandex(
+        state.exportRows?.length ? state.exportRows : buildExportRows()
+    ), 'Заказы_и_наименования.pdf');
     document.getElementById('exportListBtn').addEventListener('click', exportOrdersFile);
 
     document.getElementById('cfgFontSize').addEventListener('change', (e) => {

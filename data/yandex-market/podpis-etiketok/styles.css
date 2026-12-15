@@ -1080,7 +1080,7 @@ body {
    ========================================================= */
 
 /* 📥 Скачать файл «Заказы и наименования» */
-#exportListBtn {
+:is(#exportListBtn, #downloadPickingPdfBtn) {
     width: 100%;
     min-height: 62px;
     padding: 16px 24px;
@@ -1104,18 +1104,18 @@ body {
         background 0.2s ease;
 }
 
-#exportListBtn:hover:not(:disabled) {
+:is(#exportListBtn, #downloadPickingPdfBtn):hover:not(:disabled) {
     background: #dcd0f2 !important;
     box-shadow: 0 8px 20px rgba(120, 90, 160, 0.22);
     transform: translateY(-2px);
 }
 
-#exportListBtn:active:not(:disabled) {
+:is(#exportListBtn, #downloadPickingPdfBtn):active:not(:disabled) {
     transform: translateY(0);
     box-shadow: 0 3px 8px rgba(120, 90, 160, 0.15);
 }
 
-#exportListBtn:disabled {
+:is(#exportListBtn, #downloadPickingPdfBtn):disabled {
     opacity: 0.5;
     cursor: not-allowed;
     box-shadow: none;
@@ -1195,7 +1195,7 @@ body {
    ========================================================= */
 
 @media (max-width: 600px) {
-    #exportListBtn {
+    :is(#exportListBtn, #downloadPickingPdfBtn) {
         min-height: 58px;
         padding: 14px 18px;
         font-size: 17px !important;

@@ -876,6 +876,9 @@ function download(blob, filename) {
 
 /* ============================ Инициализация ============================ */
 
+PickingPDF.mirror('downloadPickingPdfBtn', 'downloadBtn');
+PickingPDF.bind('downloadPickingPdfBtn', () => PickingPDF.wildberries(built.rows, LP_WITHOUT_IMAGES));
+
 document.getElementById('downloadBtn').addEventListener('click', () => {
     if (!built || !built.blob) { alert('Сначала нажмите «СОБРАТЬ ЛИСТ ПОДБОРА»'); return; }
     download(built.blob, 'Лист подбора.xlsx');

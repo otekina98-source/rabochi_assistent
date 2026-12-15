@@ -408,3 +408,13 @@ tbody tr:hover {
   background: linear-gradient(90deg, var(--b-main), var(--b-dark), var(--b-main));
   background-size: 200% 100%;
 }
+
+/* Общие правила на узком экране; таблицы прокручиваются отдельно от страницы. */
+@media (max-width: 640px) {
+  .sverka-header { padding: 16px; }
+  .sverka-header h2 { overflow-wrap: anywhere; }
+  .panel, .table-wrapper { min-width: 0; max-width: 100%; }
+  .table-wrapper { overflow-x: auto; }
+  .upload-btn, .export-btn, .start-btn { white-space: normal; max-width: 100%; }
+  .download-row { flex-wrap: wrap; }
+}
