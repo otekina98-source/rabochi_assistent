@@ -21,6 +21,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <link rel="stylesheet" href="../../../brand/ozon.css">
     <link rel="stylesheet" href="../../../assets/file-help.css?v=1">
+    <link rel="stylesheet" href="../../../assets/reconciliation-next.css?v=1">
 </head>
 
 <body>
@@ -317,6 +318,15 @@
         id="resultsSection"
         class="results-section hidden"
     >
+        <section class="reconciliation-next" data-reconciliation-next="ozon-cancel" aria-label="Что делать дальше" hidden>
+            <h3>Что делать дальше</h3>
+            <p class="reconciliation-next__note"></p>
+            <ul class="reconciliation-next__groups"></ul>
+            <p class="reconciliation-next__feedback" role="status"></p>
+            <textarea class="reconciliation-next__manual" readonly hidden aria-label="Номера для копирования вручную"></textarea>
+            <button type="button" class="reconciliation-next__reset">Начать новую сверку</button>
+        </section>
+
 
         <h3>
             🚫 Номера из реестра 1С, отменённые в ЛК
@@ -396,5 +406,6 @@
 <script src="script.js?v=2"></script>
 
 
+    <script src="../../../assets/reconciliation-next.js?v=1"></script>
 </body>
 </html>
