@@ -1,5 +1,4 @@
 const stores = [
-    { id: 'general', title: 'Инструкции', class: 'instructions', items: allInstructions },
     { id: 'yandex', title: 'ЯндексМаркет', class: 'yandex', items: ymChecks },
     { id: 'wildberries', title: 'ВБ', class: 'wildberries', items: wbChecks },
     { id: 'ozon', title: 'ОЗОН', class: 'ozon', items: ozonChecks }
@@ -7,6 +6,8 @@ const stores = [
 
 document.addEventListener('DOMContentLoaded', () => {
     renderStores();
+    document.getElementById('guideButton').addEventListener('click', () => openInstruction({ title: 'Инструкции', class: 'instructions' }, allInstructions[0]));
+    document.getElementById('closeInstructionButton').addEventListener('click', closeInstruction);
 });
 
 function renderStores() {
@@ -17,28 +18,12 @@ function renderStores() {
             <div class="store-items">
                 <ul>
                     ${store.items.map(item => `
-                        <li onclick="handleItemClick('${store.id}', '${item.id}')">${item.title}</li>
+                        <li><a href="${item.path}">${item.title}</a></li>
                     `).join('')}
                 </ul>
             </div>
         </div>
     `).join('');
-}
-
-function handleItemClick(storeId, itemId) {
-    const store = stores.find(s => s.id === storeId);
-    const item = store.items.find(i => i.id === itemId);
-    
-    if (!store || !item) return;
-    
-    // Если есть путь — переходим на отдельную страницу (сверка-приложение)
-    if (item.path) {
-        window.location.href = item.path;
-        return;
-    }
-    
-    // Иначе — открываем инструкцию
-    openInstruction(store, item);
 }
 
 function openInstruction(store, item) {
@@ -135,11 +120,18 @@ function openInstruction(store, item) {
     
     document.getElementById('instructionScreen').classList.remove('hidden');
     document.getElementById('storesGrid').classList.add('hidden');
+    document.getElementById('guideButton').setAttribute('aria-expanded', 'true');
+    document.getElementById('guideButton').classList.add('hidden');
+    document.getElementById('closeInstructionButton').focus();
 }
 
 function closeInstruction() {
     document.getElementById('instructionScreen').classList.add('hidden');
     document.getElementById('storesGrid').classList.remove('hidden');
+    const guide = document.getElementById('guideButton');
+    guide.classList.remove('hidden');
+    guide.setAttribute('aria-expanded', 'false');
+    guide.focus();
 }
 
 function copyTemplate() {
@@ -147,6 +139,6 @@ function copyTemplate() {
     navigator.clipboard.writeText(text).then(() => {
         const btn = document.querySelector('.copy-btn');
         btn.textContent = '✅ Скопировано!';
-        setTimeout(() => btn.textContent = ' Копировать', 1500);
+        setTimeout(() => btn.textContent = '📋 Копировать', 1500);
     });
 }

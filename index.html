@@ -15,11 +15,13 @@
             <p class="subtitle">Инструкции и сверки по магазинам</p>
         </header>
 
+        <button type="button" class="guide-btn" id="guideButton" aria-controls="instructionScreen" aria-expanded="false">📖 Инструкция по работе с сайтом</button>
+
         <div class="stores-grid" id="storesGrid"></div>
 
         <!-- Экран инструкции -->
         <div id="instructionScreen" class="screen hidden">
-            <button class="back-btn" onclick="closeInstruction()">← Назад</button>
+            <button type="button" class="back-btn" id="closeInstructionButton">← Назад</button>
             <div id="instructionContent"></div>
         </div>
     </div>

@@ -16,7 +16,7 @@
             captured.docxFileInput = e.dataTransfer.files[0];
         }
     }, true);
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://misha-spec.github.io/sistema_bystrogo_scheta_po_trakhtenbergu/assets/vendor/pdf.worker.min.js';
+    pdfjsLib.GlobalWorkerOptions.workerSrc = '../../wildberries/wb-lp-pics/vendor/pdf.worker.min.js';
 
     const norm = s => String(s || '').replace(/[\s\u00a0\u2007\u202f]/g, '').toLowerCase();
     const validPost = /^\d{5,10}-\d{3,5}-\d{1,3}$/;
