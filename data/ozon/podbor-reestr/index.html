@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="styles.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <link rel="stylesheet" href="../../../brand/ozon.css">
+    <link rel="stylesheet" href="../../../assets/file-help.css?v=1">
 </head>
 <body>
     <div class="container">
@@ -63,6 +64,13 @@
                         <p id="pdfFileName" class="file-name"></p>
                     </div>
                     <div id="pdfStatus" class="status"></div>
+                    <p class="file-help-retry" data-after-error><strong>Что проверить:</strong> Если найдено 0 номеров, откройте PDF и попробуйте выделить номер мышкой. Если текст не выделяется, возьмите исходную выгрузку из кабинета, а не скан.</p>
+                    <details class="file-help">
+                        <summary>Формат файла и пример</summary>
+                        <p>Загрузите лист подбора из кабинета Ozon в PDF. Нужен полный номер отправления, например 10000002-1002-1.</p>
+                        <p><strong>Если не получается:</strong> Если найдено 0 номеров, откройте PDF и попробуйте выделить номер мышкой. Если текст не выделяется, возьмите исходную выгрузку из кабинета, а не скан.</p>
+                        <a href="../../examples/ozon-picking.pdf" download>Скачать учебный пример (PDF)</a>
+                    </details>
                 </div>
             </div>
 
@@ -73,6 +81,14 @@
                 </div>
                 <div class="panel-body">
                     <textarea id="reestrText" placeholder="Вставьте номера заказов (каждый с новой строки)&#10;0208723145-0073-1&#10;60795840-0501-1&#10;67225162-0161-1"></textarea>
+                    <details class="file-help">
+                        <summary>Формат файла и пример</summary>
+                        <p>Из реестра 1С скопируйте только значения столбца «Телефон 1», по одному номеру на строку.</p>
+                        <p><strong>Если не получается:</strong> Если совпадений нет, проверьте, что сравниваете полные номера отправлений с дефисами, а не номера документов 1С.</p>
+                        <pre aria-label="Пример данных">10000001-1001-1
+10000002-1002-1</pre>
+                        <a href="../../examples/ozon-reestr.txt" download>Скачать учебный пример (TXT)</a>
+                    </details>
                 </div>
             </div>
         </div>

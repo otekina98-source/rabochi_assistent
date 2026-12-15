@@ -110,6 +110,7 @@ textarea:focus { outline: none; border-color: #8E4EC6; }
 @media (max-width: 1200px) { .sverka-layout { grid-template-columns: 1fr; } .container { padding: 20px 15px; } }
 </style>
     <link rel="stylesheet" href="../../../brand/yandex.css">
+    <link rel="stylesheet" href="../../../assets/file-help.css?v=1">
 </head>
 <body>
 <div class="container">
@@ -144,6 +145,14 @@ textarea:focus { outline: none; border-color: #8E4EC6; }
       <div class="panel-header"><h3>📄 Список №1 из ЛК</h3></div>
       <div class="panel-body">
         <textarea id="list1" placeholder="Вставьте номера заказов из ЛК (каждый с новой строки)"></textarea>
+        <details class="file-help">
+            <summary>Формат файла и пример</summary>
+            <p>Вставьте только номера заказов, по одному на строку, без заголовка. Для левого поля берите список отмен из ЛК.</p>
+            <p><strong>Если не получается:</strong> Если совпадений нет, проверьте, что взяли «Номер заказа», а не номер отправления или накладной.</p>
+            <pre aria-label="Пример данных">00000000002
+00000000003</pre>
+            <a href="../../examples/yandex-lk-numbers.txt" download>Скачать учебный пример (TXT)</a>
+        </details>
       </div>
     </div>
 
@@ -152,6 +161,14 @@ textarea:focus { outline: none; border-color: #8E4EC6; }
       <div class="panel-header"><h3>📋 Список №2 из реестра 1С</h3></div>
       <div class="panel-body">
         <textarea id="list2" placeholder="Вставьте номера заказов из реестра 1С (каждый с новой строки)"></textarea>
+        <details class="file-help">
+            <summary>Формат файла и пример</summary>
+            <p>Вставьте только номера заказов, по одному на строку, без заголовка. Для правого поля берите реестр из 1С.</p>
+            <p><strong>Если не получается:</strong> Чтобы проверить работу страницы, вставьте два учебных списка: общий номер заканчивается на 02.</p>
+            <pre aria-label="Пример данных">00000000001
+00000000002</pre>
+            <a href="../../examples/yandex-reestr.txt" download>Скачать учебный пример (TXT)</a>
+        </details>
       </div>
     </div>
   </div>

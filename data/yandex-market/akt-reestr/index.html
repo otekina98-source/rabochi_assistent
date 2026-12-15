@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="styles.css?v=copy-order-3">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <link rel="stylesheet" href="../../../brand/yandex.css">
+    <link rel="stylesheet" href="../../../assets/file-help.css?v=1">
 </head>
 <body>
     <div class="container">
@@ -64,6 +65,13 @@
                         <p id="pdfFileName" class="file-name"></p>
                     </div>
                     <div id="pdfStatus" class="status"></div>
+                    <p class="file-help-retry" data-after-error><strong>Что проверить:</strong> Если найдено 0 номеров, откройте PDF и попробуйте выделить номер мышкой. Если текст не выделяется, возьмите исходную выгрузку из кабинета, а не скан.</p>
+                    <details class="file-help">
+                        <summary>Формат файла и пример</summary>
+                        <p>Загрузите акт в PDF из кабинета Яндекс Маркета. Номера должны быть текстом (10–13 цифр).</p>
+                        <p><strong>Если не получается:</strong> Если найдено 0 номеров, откройте PDF и попробуйте выделить номер мышкой. Если текст не выделяется, возьмите исходную выгрузку из кабинета, а не скан.</p>
+                        <a href="../../examples/yandex-act.pdf" download>Скачать учебный пример (PDF)</a>
+                    </details>
                 </div>
             </div>
 
@@ -83,6 +91,14 @@
                         <button class="upload-btn small" id="reestrFileBtn" style="display:none" onclick="document.getElementById('reestrFileInput').click()">⬆️ Файл</button>
                     </div>
                     <p id="reestrFileName" class="file-name"></p>
+                    <details class="file-help">
+                        <summary>Формат файла и пример</summary>
+                        <p>Вставьте только номера заказов, по одному на строку, без заголовка. Или выберите «Загрузить файл» и добавьте TXT.</p>
+                        <p><strong>Если не получается:</strong> Если сверка показывает лишнее значение, проверьте, не попали ли в список шапка или соседний столбец.</p>
+                        <pre aria-label="Пример данных">00000000001
+00000000002</pre>
+                        <a href="../../examples/yandex-reestr.txt" download>Скачать учебный пример (TXT)</a>
+                    </details>
                 </div>
             </div>
         </div>

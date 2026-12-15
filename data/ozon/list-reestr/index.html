@@ -20,6 +20,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="../../wildberries/wb-lp-pics/vendor/xlsx.full.min.js"></script>
     <link rel="stylesheet" href="../../../brand/ozon.css">
+    <link rel="stylesheet" href="../../../assets/file-help.css?v=1">
 </head>
 
 <body>
@@ -237,6 +238,13 @@
                         id="pdfStatus"
                         class="status"
                     ></div>
+                    <p class="file-help-retry" data-after-error><strong>Что проверить:</strong> Если найдено 0 номеров, откройте PDF и попробуйте выделить номер мышкой. Если текст не выделяется, возьмите исходную выгрузку из кабинета, а не скан.</p>
+                    <details class="file-help">
+                        <summary>Формат файла и пример</summary>
+                        <p>Загрузите лист отгрузки из кабинета Ozon в PDF. Нужен полный номер отправления, например 10000002-1002-1.</p>
+                        <p><strong>Если не получается:</strong> Если найдено 0 номеров, откройте PDF и попробуйте выделить номер мышкой. Если текст не выделяется, возьмите исходную выгрузку из кабинета, а не скан.</p>
+                        <a href="../../examples/ozon-dispatch.pdf" download>Скачать учебный пример (PDF)</a>
+                    </details>
 
 
                 </div>
@@ -317,6 +325,16 @@
                         id="reestrFileStatus"
                         class="status"
                     ></div>
+                    <p class="file-help-retry" data-after-error><strong>Что проверить:</strong> Если файл не принят, проверьте шапку: нужен «Идентификатор МП» или «Телефон 1», а под ним должны быть полные номера отправлений.</p>
+                    <details class="file-help">
+                        <summary>Формат файла и пример</summary>
+                        <p>Для загрузки Excel или CSV оставьте заголовок «Идентификатор МП» или «Телефон 1». Для вставки вручную копируйте только значения из этого столбца.</p>
+                        <p><strong>Если не получается:</strong> Если файл не принят, проверьте шапку: нужен «Идентификатор МП» или «Телефон 1», а под ним должны быть полные номера отправлений.</p>
+                        <pre aria-label="Пример данных">Телефон 1
+10000001-1001-1
+10000002-1002-1</pre>
+                        <a href="../../examples/ozon-1c.csv" download>Скачать учебный пример (CSV)</a>
+                    </details>
 
 
                     <div

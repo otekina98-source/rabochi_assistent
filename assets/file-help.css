@@ -1,0 +1,31 @@
+/* Help only: never involved in reading or matching files. */
+.file-help {
+  margin: .65rem 0 0;
+  padding: .5rem .7rem;
+  border: 1px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 24%, transparent);
+  border-radius: .65rem;
+  font-size: .875rem;
+  line-height: 1.48;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.file-help summary { cursor: pointer; font-weight: 650; }
+.file-help summary:focus-visible, .file-help a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.file-help p { margin: .45rem 0; }
+.file-help pre {
+  padding: .35rem .5rem;
+  border-radius: .35rem;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  white-space: pre-wrap;
+  font: .9em/1.5 ui-monospace, monospace;
+  user-select: text;
+}
+.file-help a { color: inherit; text-decoration: underline; text-underline-offset: .15em; display: inline-block; margin-top: .35rem; }
+.status.error ~ .file-help-retry[data-after-error] { display: block; }
+.file-help-retry[data-after-error] {
+  display: none;
+  margin-top: .5rem;
+  font-size: .86rem;
+  overflow-wrap: anywhere;
+}

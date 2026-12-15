@@ -20,6 +20,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <link rel="stylesheet" href="../../../brand/ozon.css">
+    <link rel="stylesheet" href="../../../assets/file-help.css?v=1">
 </head>
 
 <body>
@@ -124,6 +125,16 @@
                     id="reestrStatus"
                     class="status"
                 ></div>
+                <p class="file-help-retry" data-after-error><strong>Что проверить:</strong> Проверьте, что это реестр из 1С и в его шапке есть «Телефон 1» (подойдёт и «Телефон1»).</p>
+                <details class="file-help">
+                    <summary>Формат файла и пример</summary>
+                    <p>В реестре 1С оставьте заголовок «Телефон 1» и номера отправлений под ним. Пример CSV можно загрузить прямо в эту сверку.</p>
+                    <p><strong>Если не получается:</strong> Проверьте, что это реестр из 1С и в его шапке есть «Телефон 1» (подойдёт и «Телефон1»).</p>
+                    <pre aria-label="Пример данных">Телефон 1
+10000001-1001-1
+10000002-1002-1</pre>
+                    <a href="../../examples/ozon-1c.csv" download>Скачать учебный пример (CSV)</a>
+                </details>
 
             </div>
 
@@ -231,6 +242,15 @@
                     id="postingsStatus"
                     class="status"
                 ></div>
+                <p class="file-help-retry" data-after-error><strong>Что проверить:</strong> Не подставляйте общую выгрузку без статусов: если столбца «Статус» нет, сверка считает все строки списка отменёнными.</p>
+                <details class="file-help">
+                    <summary>Формат файла и пример</summary>
+                    <p>Из ЛК Ozon нужен столбец «Номер отправления». Если в выгрузке есть разные статусы, оставьте также столбец «Статус».</p>
+                    <p><strong>Если не получается:</strong> Не подставляйте общую выгрузку без статусов: если столбца «Статус» нет, сверка считает все строки списка отменёнными.</p>
+                    <pre aria-label="Пример данных">Номер отправления;Статус
+10000002-1002-1;Отменён</pre>
+                    <a href="../../examples/ozon-cancelled.csv" download>Скачать учебный пример (CSV)</a>
+                </details>
 
             </div>
 
