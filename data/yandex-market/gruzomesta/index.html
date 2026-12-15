@@ -6,6 +6,7 @@
     <title>Сверка по грузоместам — ЯндексМаркет</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="../../../brand/yandex.css">
+    <link rel="stylesheet" href="../../../assets/file-help.css?v=1">
 </head>
 <body>
     <div class="container">
@@ -69,6 +70,14 @@
                 </div>
                 <div class="panel-body">
                     <textarea id="lkText" placeholder="Формат: номер + табуляция + грузоместа&#10;59781196544	1&#10;59780774723	1&#10;59780556738	2"></textarea>
+                    <details class="file-help">
+                        <summary>Формат файла и пример</summary>
+                        <p>Из ЛК скопируйте два столбца в таком порядке: номер заказа, затем количество грузомест.</p>
+                        <p><strong>Если не получается:</strong> Если строки не видны в результате, разделяйте столбцы табуляцией или «;», не одиночным пробелом.</p>
+                        <pre aria-label="Пример данных">00000000001	1
+00000000002	2</pre>
+                        <a href="../../examples/yandex-lk-boxes.txt" download>Скачать учебный пример (TXT)</a>
+                    </details>
                 </div>
             </div>
 
@@ -79,6 +88,14 @@
                 </div>
                 <div class="panel-body">
                     <textarea id="reestrText" placeholder="Формат: номер + табуляция + грузоместа&#10;59378903936	1&#10;59386064257	1&#10;59392740352	2"></textarea>
+                    <details class="file-help">
+                        <summary>Формат файла и пример</summary>
+                        <p>Из 1С скопируйте номер заказа и количество грузомест. Вставьте оба столбца без шапки.</p>
+                        <p><strong>Если не получается:</strong> Не подставляйте количество товаров вместо грузомест. Для учебного примера на втором заказе специально указано другое количество.</p>
+                        <pre aria-label="Пример данных">00000000001	1
+00000000002	1</pre>
+                        <a href="../../examples/yandex-1c-boxes.txt" download>Скачать учебный пример (TXT)</a>
+                    </details>
                 </div>
             </div>
         </div>
