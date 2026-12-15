@@ -27,64 +27,104 @@ body::after {
   pointer-events: none;
 }
 
+/* ===== Фирменные цвета ===== */
+:root {
+  --lilac: #9B59B6;
+  --lilac-dark: #7D3F98;
+  --lilac-soft: #F1E7F8;
+
+  --yandex: #FFCC00;
+  --yandex-dark: #E0AE00;
+  --yandex-soft: #FFF6CC;
+
+  --wb: #CB11AB;
+  --wb-dark: #A30D8A;
+  --wb-soft: #FBE6F7;
+
+  --ozon: #005BFF;
+  --ozon-dark: #0047CC;
+  --ozon-soft: #E1ECFF;
+
+  --ink: #1d1d1f;
+  --muted: #6e6e73;
+}
+
 .container {
-  max-width: 1600px; /* Увеличена ширина, чтобы 4 плашки в ряд помещались комфортно */
+  max-width: 1600px; /* 4 плашки в ряд помещаются комфортно */
   margin: 0 auto;
   padding: 40px 20px;
 }
 
+/* ===== Шапка ===== */
 .header {
   text-align: center;
-  margin-bottom: 40px;
+  margin-bottom: 36px;
+  padding: 36px 20px;
+  background: linear-gradient(135deg, #ffffff 0%, var(--lilac-soft) 100%);
+  border: 1px solid #E4D5EE;
+  border-radius: 24px;
+  box-shadow: 0 6px 24px rgba(155, 89, 182, 0.12);
 }
 
 .header h1 {
   font-size: 2.5em;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
+  letter-spacing: -0.02em;
 }
 
 .subtitle {
-  color: #86868b;
+  color: var(--muted);
   font-size: 1.1em;
 }
 
+/* ===== Поиск ===== */
 .search-box {
-  margin-bottom: 40px;
+  margin-bottom: 36px;
 }
 
 #searchInput {
   width: 100%;
   padding: 18px 25px;
   font-size: 1.05em;
-  border: 2px solid #E6E6FA;
+  border: 2px solid #E4D5EE;
   border-radius: 16px;
   outline: none;
   background: white;
+  box-shadow: 0 2px 8px rgba(155, 89, 182, 0.06);
   transition: all 0.3s;
 }
 
 #searchInput:focus {
-  border-color: #D8BFD8;
-  box-shadow: 0 2px 12px rgba(216, 191, 216, 0.3);
+  border-color: var(--lilac);
+  box-shadow: 0 0 0 4px rgba(155, 89, 182, 0.15);
 }
 
-/* Строго в одну линию (4 колонки) */
+/* ===== Сетка: строго в одну линию (4 колонки) ===== */
 .stores-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 25px;
-  grid-auto-rows: 1fr; /* Гарантирует одинаковую высоту всех строк */
+  grid-auto-rows: 1fr; /* одинаковая высота всех строк */
 }
 
-/* Одинаковый размер, увеличенная высота */
+/* ===== Плашка магазина ===== */
 .store-card {
-  background: #E6E6FA;
-  border-radius: 16px;
-  padding: 30px 25px;
+  /* цвета по умолчанию (сиреневый) */
+  --c: var(--lilac);
+  --c-dark: var(--lilac-dark);
+  --c-soft: var(--lilac-soft);
+  --c-ink: #ffffff;
+
+  position: relative;
+  overflow: hidden;
+  background: var(--c-soft);
+  border: 2px solid transparent;
+  border-radius: 20px;
+  padding: 22px 20px 26px;
   cursor: pointer;
-  transition: all 0.3s;
-  min-height: 450px; /* Значительно увеличенная минимальная высота */
-  height: 100%; /* Растягивается на всю высоту ячейки грида */
+  transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+  min-height: 450px;
+  height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
@@ -92,15 +132,55 @@ body::after {
   text-align: center;
 }
 
-.store-card h3 {
-  font-size: 1.6em; /* Крупнее */
-  font-weight: 800; /* Жирнее */
-  color: #1d1d1f;
-  margin-bottom: 15px;
+/* Цвет каждого магазина */
+.store-card.instructions {
+  --c: var(--lilac);
+  --c-dark: var(--lilac-dark);
+  --c-soft: var(--lilac-soft);
+  --c-ink: #ffffff;
 }
 
+.store-card.yandex {
+  --c: var(--yandex);
+  --c-dark: var(--yandex-dark);
+  --c-soft: var(--yandex-soft);
+  --c-ink: #1d1d1f; /* на жёлтом читается только тёмный текст */
+}
+
+.store-card.wildberries {
+  --c: var(--wb);
+  --c-dark: var(--wb-dark);
+  --c-soft: var(--wb-soft);
+  --c-ink: #ffffff;
+}
+
+.store-card.ozon {
+  --c: var(--ozon);
+  --c-dark: var(--ozon-dark);
+  --c-soft: var(--ozon-soft);
+  --c-ink: #ffffff;
+}
+
+/* Название магазина — цветной заголовок */
+.store-card h3 {
+  width: 100%;
+  font-size: 1.5em;
+  font-weight: 800;
+  color: var(--c-ink);
+  background: var(--c);
+  padding: 14px 18px;
+  border-radius: 14px;
+  margin-bottom: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.store-card.instructions h3::before { content: "📖 "; }
+.store-card.yandex h3::before { content: "🚚 "; }
+.store-card.wildberries h3::before { content: "🛍️ "; }
+.store-card.ozon h3::before { content: "📦 "; }
+
 .store-card p {
-  color: #1d1d1f;
+  color: var(--ink);
   font-size: 1.05em;
   font-weight: 600;
   margin-top: 10px;
@@ -108,14 +188,19 @@ body::after {
 
 .store-card:hover {
   transform: translateY(-5px);
-  box-shadow: 0 8px 24px rgba(216, 191, 216, 0.4);
-  background: #D8BFD8;
+  border-color: var(--c);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
 }
 
-/* Все сверки открыты, без скрытия и скролла */
+/* Карточки результатов поиска не нужно растягивать на 450px */
+.store-card:not(.instructions):not(.yandex):not(.wildberries):not(.ozon) {
+  min-height: 0;
+}
+
+/* ===== Список сверок внутри плашки ===== */
 .store-items {
   width: 100%;
-  margin-top: 20px;
+  margin-top: 16px;
   flex-grow: 1;
   display: flex;
   flex-direction: column;
@@ -130,23 +215,26 @@ body::after {
 }
 
 .store-items li {
-  padding: 16px 20px;
-  background: rgba(255, 255, 255, 0.7);
-  margin-bottom: 12px;
-  border-radius: 10px;
+  padding: 14px 16px;
+  background: #ffffff;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  border-left: 5px solid var(--c);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
   cursor: pointer;
   transition: all 0.2s;
-  color: #1d1d1f;
-  font-size: 1.15em; /* Крупнее */
-  font-weight: 600; /* Жирнее */
+  color: var(--ink);
+  font-size: 1.1em;
+  font-weight: 600;
   text-align: left;
 }
 
-/* При наведении на сверку она меняет цвет */
+/* При наведении сверка заливается цветом магазина */
 .store-items li:hover {
-  background: #C9A9C9;
-  color: #ffffff;
+  background: var(--c);
+  color: var(--c-ink);
   transform: translateX(5px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 
 /* Экраны */
@@ -241,6 +329,8 @@ body::after {
   .header h1 { font-size: 1.8em; }
   .stores-grid { grid-template-columns: 1fr; }
   .container { padding: 20px 15px; }
+  .store-card { min-height: 0; }
+  .header { padding: 24px 15px; }
   body::after {
     position: static;
     text-align: center;
@@ -369,4 +459,4 @@ body::after {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 300px;
-}
+}

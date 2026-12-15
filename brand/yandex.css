@@ -1,0 +1,12 @@
+@import url("base.css");
+
+/* ЯндексМаркет — жёлтый, текст на нём тёмный */
+:root {
+  --b-main: #FFCC00;
+  --b-dark: #E0AE00;
+  --b-soft: #FFF6CC;
+  --b-bg:   #FFFCF0;
+  --b-line: #F3E3A0;
+  --b-ink:  #1d1d1f;
+  --b-text: #7A5C00;
+}

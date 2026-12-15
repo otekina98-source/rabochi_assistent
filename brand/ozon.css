@@ -1,0 +1,12 @@
+@import url("base.css");
+
+/* Ozon — синий */
+:root {
+  --b-main: #005BFF;
+  --b-dark: #0047CC;
+  --b-soft: #E1ECFF;
+  --b-bg:   #F5F9FF;
+  --b-line: #C9DBFF;
+  --b-ink:  #ffffff;
+  --b-text: #0047CC;
+}

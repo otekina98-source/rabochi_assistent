@@ -1,0 +1,12 @@
+@import url("base.css");
+
+/* Wildberries — пурпурный */
+:root {
+  --b-main: #CB11AB;
+  --b-dark: #A30D8A;
+  --b-soft: #FBE6F7;
+  --b-bg:   #FDF6FC;
+  --b-line: #F2CDEB;
+  --b-ink:  #ffffff;
+  --b-text: #A30D8A;
+}

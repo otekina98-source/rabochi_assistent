@@ -1,0 +1,138 @@
+/* Общая фирменная тема страниц сверок.
+   Меняет ТОЛЬКО внешний вид (цвета, рамки, тени). Вёрстка, id и классы,
+   на которые опирается логика сверок, не затрагиваются.
+   Цвета магазина задаются в yandex.css / wb.css / ozon.css. */
+
+:root {
+  --b-main: #9B59B6;   /* основной цвет магазина */
+  --b-dark: #7D3F98;   /* при наведении */
+  --b-soft: #F1E7F8;   /* мягкая заливка */
+  --b-bg:   #FAF8FF;   /* фон страницы */
+  --b-line: #E4D5EE;   /* рамки */
+  --b-ink:  #ffffff;   /* текст на основном цвете */
+  --b-text: #7D3F98;   /* цветной текст на светлом фоне */
+}
+
+body {
+  background: var(--b-bg);
+  border-top: 6px solid var(--b-main);
+}
+
+/* Кнопка «В меню» */
+.back-btn {
+  background: var(--b-soft);
+  color: var(--b-text);
+  font-weight: 600;
+}
+.back-btn:hover {
+  background: var(--b-main);
+  color: var(--b-ink);
+}
+
+/* Заголовок сверки */
+.sverka-header h2 {
+  border-left: 6px solid var(--b-main);
+  padding-left: 14px;
+}
+.subtitle {
+  color: var(--b-text);
+  font-weight: 600;
+}
+
+/* Плашки */
+.panel {
+  border-color: var(--b-line);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+}
+.panel-header {
+  background: var(--b-soft);
+  border-bottom-color: var(--b-line);
+}
+.instruction-panel {
+  border-left-color: var(--b-main);
+}
+.step-num {
+  background: var(--b-main);
+  color: var(--b-ink);
+}
+
+/* Зона загрузки файлов */
+.upload-area {
+  border-color: var(--b-main);
+  background: var(--b-bg);
+}
+.upload-area:hover,
+.upload-area.dragover {
+  border-color: var(--b-dark);
+  background: var(--b-soft);
+}
+
+/* Кнопки */
+.upload-btn,
+.start-btn:not(:disabled),
+#btnStartProcess:not(:disabled),
+.export-btn.primary {
+  background: var(--b-main);
+  color: var(--b-ink);
+}
+.upload-btn:hover,
+.start-btn:hover:not(:disabled),
+#btnStartProcess:hover:not(:disabled),
+.export-btn.primary:hover {
+  background: var(--b-dark);
+  color: var(--b-ink);
+}
+
+.export-btn,
+.copy-btn,
+.preview-btn,
+.secondary-btn {
+  background: var(--b-soft);
+  color: var(--b-text);
+}
+.export-btn:hover:not(:disabled),
+.copy-btn:hover,
+.preview-btn:hover,
+.secondary-btn:hover {
+  background: var(--b-main);
+  color: var(--b-ink);
+}
+.export-btn.primary { color: var(--b-ink); }
+
+/* Прогресс */
+.progress-bar {
+  background: var(--b-soft);
+}
+.progress-fill,
+.progress-section.processing .progress-fill {
+  background: linear-gradient(90deg, var(--b-main), var(--b-dark));
+}
+
+/* Результаты */
+.summary-card {
+  border-color: var(--b-line);
+}
+.table-wrapper {
+  border-color: var(--b-line);
+}
+th {
+  background: var(--b-soft);
+}
+tbody tr:hover {
+  background: var(--b-bg);
+}
+
+/* Поля ввода */
+textarea:focus,
+#reestrText:focus,
+#lkText:focus,
+.filter-input:focus {
+  border-color: var(--b-main);
+  outline: none;
+}
+.source-switch input {
+  accent-color: var(--b-main);
+}
+.copy-order-number {
+  border-color: var(--b-main);
+}
