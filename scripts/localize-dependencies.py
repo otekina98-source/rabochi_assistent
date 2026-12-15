@@ -13,7 +13,7 @@ SHEET = BROWSER + 'xlsx-0.20.3.full.min.js'
 old_worker = re.compile(r'(?:\.\./)*/?(?:wildberries/wb-lp-pics/)?vendor/pdf\.worker\.min\.js')
 
 for path in sorted((ROOT / "data").glob('*/*/*')):
-    if path.suffix not in {'.js', '.html'} or path.name in {'font-data.js','fontkit.local.js'}:
+    if path.suffix not in {'.js', '.html'} or path.name in {'fontkit.local.js'}:
         continue
     content = path.read_bytes()
     text = content.decode('utf-8')
@@ -24,7 +24,7 @@ for path in sorted((ROOT / "data").glob('*/*/*')):
         for original, target in {
             'https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.min.js':BROWSER+'docx-8.5.0.umd.js',
             'https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js':BROWSER+'FileSaver-2.0.5.min.js',
-            'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js':'../../wildberries/wb-lp-pics/vendor/pdf-lib.min.js',
+            'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js':BROWSER+'pdf-lib.min.js',
             'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs':ENGINE,
             'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs':WORKER,
         }.items():

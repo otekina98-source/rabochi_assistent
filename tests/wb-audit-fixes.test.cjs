@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const PDFLib = require('../data/wildberries/wb-lp-pics/vendor/pdf-lib.min.js');
+const PDFLib = require('../vendor/pdf-lib.min.js');
 const script = fs.readFileSync(require.resolve('../data/wildberries/wb-lp-pics/script.js'), 'utf8');
 function context() {
     const node = { addEventListener() {} };

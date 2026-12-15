@@ -1,0 +1,77 @@
+/* Seasonal decoration only. No layer can intercept workspace clicks. */
+body.ra-winter-on {
+  isolation: isolate;
+  background-image: none;
+}
+.ra-winter-scene {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.ra-winter-wire {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ra-winter-wire path {
+  fill: none;
+  stroke: #93889d;
+  stroke-width: 1;
+  stroke-opacity: .19;
+  vector-effect: non-scaling-stroke;
+}
+.ra-winter-light {
+  opacity: .20;
+  animation: ra-winter-twinkle var(--light-speed, 5s) ease-in-out infinite alternate;
+  animation-delay: var(--light-delay, 0s);
+}
+.ra-winter-flake {
+  position: absolute;
+  top: -1.5rem;
+  left: var(--flake-x);
+  color: #777ba2;
+  opacity: var(--flake-alpha);
+  font: normal var(--flake-size)/1 system-ui, sans-serif;
+  animation: ra-winter-fall var(--flake-speed) linear infinite;
+  animation-delay: var(--flake-delay);
+}
+.ra-winter-controls {
+  display: flex;
+  justify-content: center;
+  flex: 0 0 auto;
+  clear: both;
+  margin: 0;
+  padding: 18px 12px 24px;
+}
+.ra-winter-toggle {
+  border: 1px solid #d5ccdf;
+  border-radius: 999px;
+  padding: 8px 14px;
+  color: #554661;
+  background: #fdfaff;
+  font: 500 13px/1.35 system-ui, sans-serif;
+  cursor: pointer;
+}
+.ra-winter-toggle:hover { background: #f2ecf6; }
+.ra-winter-toggle:focus-visible { outline: 2px solid #695178; outline-offset: 3px; }
+.ra-winter-paused :is(.ra-winter-light, .ra-winter-flake) { animation-play-state: paused; }
+@keyframes ra-winter-fall {
+  from { transform: translate3d(0, 0, 0) rotate(0); }
+  to { transform: translate3d(var(--flake-drift), calc(100dvh + 3rem), 0) rotate(150deg); }
+}
+@keyframes ra-winter-twinkle {
+  from { opacity: .14; }
+  to { opacity: .40; }
+}
+@media (max-width: 640px) {
+  .ra-winter-flake:nth-of-type(even) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ra-winter-light { animation: none; opacity: .27; }
+  .ra-winter-flake { animation: none; top: var(--flake-y); }
+}
+@media print {
+  .ra-winter-scene, .ra-winter-controls { display: none !important; }
+}
