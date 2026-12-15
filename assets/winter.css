@@ -1,7 +1,10 @@
 /* Seasonal decoration only. No layer can intercept workspace clicks. */
 body.ra-winter-on {
   isolation: isolate;
-  background-image: none;
+  background-image: radial-gradient(ellipse at 10% 12%, rgb(181 194 228 / 16%), transparent 58%),
+                    radial-gradient(ellipse at 90% 90%, rgb(222 190 217 / 13%), transparent 60%);
+  background-attachment: fixed;
+  background-size: 100% 100%;
 }
 .ra-winter-scene {
   position: fixed;
@@ -15,15 +18,22 @@ body.ra-winter-on {
   width: 100%;
   height: 100%;
 }
-.ra-winter-wire path {
+.ra-winter-crown {
+  display: block;
+  width: 100%;
+  height: 28px;
+  flex: 0 0 28px;
+  pointer-events: none;
+}
+.ra-winter-wire path, .ra-winter-crown path {
   fill: none;
   stroke: #93889d;
   stroke-width: 1;
-  stroke-opacity: .19;
+  stroke-opacity: .25;
   vector-effect: non-scaling-stroke;
 }
 .ra-winter-light {
-  opacity: .20;
+  opacity: .40;
   animation: ra-winter-twinkle var(--light-speed, 5s) ease-in-out infinite alternate;
   animation-delay: var(--light-delay, 0s);
 }
@@ -62,16 +72,17 @@ body.ra-winter-on {
   to { transform: translate3d(var(--flake-drift), calc(100dvh + 3rem), 0) rotate(150deg); }
 }
 @keyframes ra-winter-twinkle {
-  from { opacity: .14; }
-  to { opacity: .40; }
+  from { opacity: .28; }
+  to { opacity: .58; }
 }
 @media (max-width: 640px) {
   .ra-winter-flake:nth-of-type(even) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ra-winter-light { animation: none; opacity: .27; }
+  .ra-winter-light { animation: none; opacity: .43; }
   .ra-winter-flake { animation: none; top: var(--flake-y); }
 }
 @media print {
-  .ra-winter-scene, .ra-winter-controls { display: none !important; }
+  body.ra-winter-on { background-image: none !important; }
+  .ra-winter-scene, .ra-winter-crown, .ra-winter-controls { display: none !important; }
 }

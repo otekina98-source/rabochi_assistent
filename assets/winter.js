@@ -13,6 +13,37 @@
     const n = Math.sin((index + 1) * 83.1 + salt * 31.7) * 43758.5453;
     return n - Math.floor(n);
   }
+  const palette = ['#b85471', '#537cae', '#48896f', '#b18138', '#8a66aa'];
+  function addLamp(wire, x, y, n, radius) {
+    const color = palette[n % palette.length];
+    const lamp = svgNode('circle', { class: 'ra-winter-light',
+      cx: x, cy: y, r: radius, fill: color, stroke: color,
+      'stroke-width': 2.8, 'vector-effect': 'non-scaling-stroke' });
+    lamp.style.setProperty('--light-delay', -(random(n, 1) * 8).toFixed(2) + 's');
+    lamp.style.setProperty('--light-speed', (4 + random(n, 2) * 4).toFixed(2) + 's');
+    wire.append(lamp);
+  }
+  function makeCrown() {
+    // The top strip stays visible even when the workspace panels cover the backdrop.
+    const wire = svgNode('svg', { class: 'ra-winter-crown', viewBox: '0 0 1000 32',
+      preserveAspectRatio: 'none', focusable: 'false', 'aria-hidden': 'true' });
+    let path = 'M 0 4';
+    const sections = 8;
+    for (let i = 0; i < sections; i++) {
+      const x = i * 1000 / sections;
+      const span = 1000 / sections;
+      const y0 = i % 2 ? 10 : 4;
+      const y1 = i % 2 ? 4 : 10;
+      path += ` Q ${x + span / 2} 29 ${x + span} ${y1}`;
+      for (let j = 0; j < 5; j++) {
+        const t = (j + .55) / 5;
+        const y = (1-t)*(1-t)*y0 + 2*t*(1-t)*29 + t*t*y1;
+        addLamp(wire, x + span*t, y + 1.5, i*5 + j + i%3, 1.65);
+      }
+    }
+    wire.prepend(svgNode('path', { d: path }));
+    return wire;
+  }
   function makeScene() {
     const scene = document.createElement('div');
     scene.className = 'ra-winter-scene';
@@ -27,7 +58,6 @@
       paths.push('Q ' + ((x0 + x1) / 2) + ' ' + ((y0 + y1) / 2 + 46) + ' ' + x1 + ' ' + y1);
     }
     wire.append(svgNode('path', { d: paths.join(' ') }));
-    const colors = ['#a47b96', '#8e8da8', '#658e99', '#a9906c'];
     // Keep bulb proportions round when the viewport aspect ratio changes.
     for (let i = 0; i < peaks.length - 1; i++) {
       const [x0, y0] = peaks[i], [x1, y1] = peaks[i + 1];
@@ -36,13 +66,7 @@
         const x = x0 + (x1 - x0) * t;
         const y = y0 + (y1 - y0) * t + 92 * t * (1 - t);
         const n = i * 11 + j;
-        const lamp = svgNode('circle', { class: 'ra-winter-light',
-          cx: x, cy: y, r: 1.4, fill: 'none',
-          stroke: colors[n % colors.length], 'stroke-width': 3.2,
-          'vector-effect': 'non-scaling-stroke' });
-        lamp.style.setProperty('--light-delay', -(random(n, 1) * 8).toFixed(2) + 's');
-        lamp.style.setProperty('--light-speed', (4 + random(n, 2) * 4).toFixed(2) + 's');
-        wire.append(lamp);
+        addLamp(wire, x, y, n, 2.2);
       }
     }
     scene.append(wire);
@@ -53,7 +77,7 @@
       const speed = 16 + random(i, 2) * 19;
       const props = {
         x: random(i, 3) * 100 + '%', y: random(i, 4) * 100 + '%',
-        alpha: .16 + random(i, 5) * .15, size: 7 + random(i, 6) * 8 + 'px',
+        alpha: .24 + random(i, 5) * .20, size: 8 + random(i, 6) * 9 + 'px',
         speed: speed + 's', delay: -(random(i, 4) * speed) + 's',
         drift: (random(i, 7) - .5) * 110 + 'px'
       };
@@ -62,7 +86,7 @@
     }
     return scene;
   }
-  let scene;
+  let scene, crown;
   let enabled = false;
   const frame = document.createElement('div');
   frame.className = 'ra-winter-controls';
@@ -75,9 +99,11 @@
     enabled = next;
     if (enabled) {
       scene ||= makeScene();
-      document.body.prepend(scene);
+      crown ||= makeCrown();
+      document.body.prepend(scene, crown);
     } else if (scene) {
       scene.remove();
+      crown.remove();
     }
     document.body.classList.toggle('ra-winter-on', enabled);
     button.textContent = enabled ? 'Выключить праздничный фон' : 'Включить праздничный фон';
