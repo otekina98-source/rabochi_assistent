@@ -92,8 +92,13 @@
         const [width, height] = landscape ? [841.89, 595.28] : [595.28, 841.89];
         const margin = 30, bottom = 38, pad = 5, size = 9, step = 12;
         const total = model.columns.reduce((sum, c) => sum + c.weight, 0);
-        const widths = model.columns.map(c => (width - 2 * margin) * c.weight / total);
-        const header = model.columns.map((c, i) => wrap(c.label, font, widths[i] - 2 * pad, size));
+        const numberLabel = '№';
+        const numberWidth = Math.max(28, Math.ceil(Math.max(font.widthOfTextAtSize(numberLabel, size),
+            String(model.rows.length).length * font.widthOfTextAtSize('0', size)) + 2 * pad));
+        const dataWidth = width - 2 * margin - numberWidth;
+        const widths = [numberWidth, ...model.columns.map(c => dataWidth * c.weight / total)];
+        const labels = [numberLabel, ...model.columns.map(c => c.label)];
+        const header = labels.map((label, i) => wrap(label, font, widths[i] - 2 * pad, size));
         const headerHeight = Math.max(...header.map(lines => lines.length)) * step + 2 * pad;
         const ink = lib.rgb(0.08, 0.13, 0.20), grid = lib.rgb(0.77, 0.80, 0.84);
         const colors = { white: lib.rgb(1, 1, 1), band: lib.rgb(0.96, 0.97, 0.98),
@@ -164,8 +169,9 @@
         for (const [index, row] of model.rows.entries()) {
             if (index && index % 64 === 0 && typeof document === 'object')
                 await new Promise(resolve => setTimeout(resolve, 0));
-            const cells = await Promise.all(model.columns.map(async (_, i) => {
-                const cell = row[i];
+            const cells = await Promise.all(widths.map(async (_, i) => {
+                // Add the number only at render time; a continued row keeps its original number.
+                const cell = i === 0 ? index + 1 : row[i - 1];
                 const data = (cell && typeof cell === 'object') ? cell : { value: cell };
                 const image = await embed(data.image, widths[i]);
                 return { ...data, image, lines: wrap(data.image && !image ? 'Нет изображения' : data.value, font, widths[i] - 2 * pad, size) };
