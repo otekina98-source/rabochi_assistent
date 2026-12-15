@@ -8,6 +8,7 @@
     <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("ra-theme")||"light")}catch(e){}</script>
     <link rel="stylesheet" href="../../../brand/yandex.css">
     <link rel="stylesheet" href="../../../assets/picking-layout.css?v=1">
+    <link rel="stylesheet" href="../../../assets/result-freshness.css?v=audit-20261215">
 </head>
 <body>
     <div class="container">
@@ -164,15 +165,9 @@
 
     <script src="font-data.js?v=2"></script>
     <script src="fontkit.local.js?v=2"></script>
-    <script src="../../wildberries/wb-lp-pics/vendor/pdf.min.js"></script>
+    <script src="../../../vendor/pdfjs-compat.js?v=4.10.38-1"></script>
     <!-- Use the XLSX bundle already hosted in this repository. -->
-    <script src="../../wildberries/wb-lp-pics/vendor/xlsx.full.min.js"></script>
-    <script>
-        // Fallback for deployments where the shared local file is unavailable.
-        if (!window.XLSX) {
-            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>');
-        }
-    </script>
+    <script src="../../../vendor/xlsx-0.20.3.full.min.js"></script>
     <script>
         if (!window.XLSX) {
             window.addEventListener('DOMContentLoaded', function () {
@@ -181,9 +176,10 @@
         }
     </script>
     <script src="../../wildberries/wb-lp-pics/vendor/pdf-lib.min.js"></script>
-    <script src="../../../assets/picking-pdf.js?v=1"></script>
-    <script src="app.js?v=8"></script>
+    <script src="../../../assets/picking-pdf.js?v=audit-20261215"></script>
+    <script src="app.js?v=audit-20261215"></script>
 
     <script src="../../../assets/picking-readiness.js?v=1"></script>
+    <script src="../../../assets/result-freshness.js?v=audit-20261215"></script>
 </body>
 </html>

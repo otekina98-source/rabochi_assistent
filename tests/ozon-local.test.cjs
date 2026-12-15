@@ -6,7 +6,7 @@ const dir = '../data/ozon/sortirovka-LP-kartinki/';
 const flags = require(dir + 'picking-core.js');
 const buildXlsx = require(dir + 'picking-xlsx.js');
 const JSZip = require('../data/wildberries/wb-lp-pics/vendor/jszip.min.js');
-const XLSX = require('../data/wildberries/wb-lp-pics/vendor/xlsx.full.min.js');
+const XLSX = require('../vendor/xlsx-0.20.3.full.min.js');
 
 test('strictly reorders old and new labels, refusing missing, duplicate and extra pages', () => {
     const rows = [{posting:'12345678-1001-1',shkId:'ii12345678901'},{posting:'12345678-1000-1'}];

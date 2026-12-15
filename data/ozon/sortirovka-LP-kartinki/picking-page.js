@@ -5,7 +5,7 @@
     const files = { docx:null, shk:null, price:null, orders:null };
     const tokens = {};
     let running = false, result = null;
-    pdfjsLib.GlobalWorkerOptions.workerSrc = '../../wildberries/wb-lp-pics/vendor/pdf.worker.min.js';
+    pdfjsLib.GlobalWorkerOptions.workerSrc = '../../../vendor/pdfjs-4.10.38/pdf.worker.min.mjs';
 
     function status(key, message, kind = '') {
         const node = $(key + 'Status');
@@ -139,26 +139,24 @@
                 report('Лист сборки: страница ' + i + ' из ' + doc.numPages);
                 const page=await doc.getPage(i);
                 const rows=OzonPicking.assemblyRows((await page.getTextContent()).items);
-                for(const row of rows) {
-                    const previous=seen.get(row.posting);
-                    if (previous && (previous.article!==row.article || previous.shkId!==row.shkId || previous.name!==row.name || previous.qty!==row.qty))
-                        throw new Error('В исходном листе несколько разных строк отправления ' + row.posting +
-                            '. Чтобы не потерять позиции, сборка остановлена.');
-                    if(previous) duplicates.add(row.posting);
-                    else seen.set(row.posting,row);
-                }
                 try { await photosForPage(page,rows); }
-                catch(error) { noPhotoPages++; console.warn('Фото не прочитаны со страницы ' + i, error); }
+                catch(error) { noPhotoPages++; console.warn('Фото не прочитаны со страницы ' + i); }
                 for(const row of rows) {
-                    const first=seen.get(row.posting);
-                    if(!first.photo && row.photo) first.photo=row.photo;
+                    // One posting may contain several positions. Keep distinct rows;
+                    // retain the earlier behavior for completely identical repeats.
+                    const id=JSON.stringify([row.posting,row.article,row.name,row.qty,row.shkId]);
+                    const previous=seen.get(id);
+                    if (previous) {
+                        duplicates.add(row.posting);
+                        if (!previous.photo && row.photo) previous.photo=row.photo;
+                    } else seen.set(id,row);
                 }
                 page.cleanup();
             }
             const rows=[...seen.values()];
             if(!rows.length) throw new Error('Не нашёл номера отправлений. Проверьте, что загружен лист сборки Ozon, а не скан.');
             const n=rows.filter(r=>r.photo).length;
-            return {rows, message:'Отправлений: ' + rows.length + ', с фото: ' + n +
+            return {rows, message:'Отправлений: ' + new Set(rows.map(r=>r.posting)).size + ', позиций: ' + rows.length + ', с фото: ' + n +
                 (duplicates.size ? ', одинаковых повторов: ' + duplicates.size : '') +
                 (noPhotoPages ? ', страниц с ошибкой чтения фото: ' + noPhotoPages : '')};
         } finally { await task.destroy(); }
@@ -219,23 +217,38 @@
         progress(5,'Сортируем строки по наименованию 1С…');
         try {
             const rows=OzonPicking.prepareRows(files.docx.rows,files.price.map,files.orders.map);
-            const order=OzonPicking.planLabels(rows,files.shk.pages);
+            const conflicting = new Map();
+            for (const row of rows) {
+                if (!conflicting.has(row.posting)) conflicting.set(row.posting, new Set());
+                if (row.shkId) conflicting.get(row.posting).add(row.shkId);
+            }
+            const unsafe = [...conflicting].filter(([, ids]) => ids.size > 1).map(([id]) => id);
+            if (unsafe.length) throw new Error('У одного отправления указаны разные ШК. Проверьте лист сборки: ' +
+                unsafe.slice(0, 10).join(', ') + '.');
             progress(38,'Формируем лист подбора Excel…');
             const xlsx=await buildOzonXlsx(rows,JSZip);
-            progress(75,'Переставляем страницы этикеток…');
-            const source=await PDFLib.PDFDocument.load(files.shk.buffer);
-            const labelPdf=await PDFLib.PDFDocument.create();
-            for(const p of await labelPdf.copyPages(source,order)) labelPdf.addPage(p);
-            const labels=new Blob([await labelPdf.save()],{type:'application/pdf'});
+            let labels=null, labelsCount=0;
+            try {
+                const order=OzonPicking.planLabels(rows,files.shk.pages);
+                progress(75,'Переставляем страницы этикеток…');
+                const source=await PDFLib.PDFDocument.load(files.shk.buffer);
+                const labelPdf=await PDFLib.PDFDocument.create();
+                for(const p of await labelPdf.copyPages(source,order)) labelPdf.addPage(p);
+                labels=new Blob([await labelPdf.save()],{type:'application/pdf'});
+                labelsCount=order.length;
+            } catch(error) {
+                warn('PDF этикеток недоступен. Лист подбора можно скачать отдельно. ' + error.message);
+            }
             result={rows,xlsx,labels};
             const missingDoc=rows.filter(r=>!r.docNum).length, missingPhoto=rows.filter(r=>!r.photo).length;
             const missingName=rows.filter(r=>r.miss).length;
-            $('summary').textContent='Строк: ' + rows.length + ' · Фото: ' + (rows.length-missingPhoto) + ' · Этикеток: ' + order.length;
+            $('summary').textContent='Строк: ' + rows.length + ' · Фото: ' + (rows.length-missingPhoto) + ' · Этикеток: ' + labelsCount;
             if(missingDoc) warn('Без номера документа 1С: ' + missingDoc + ' (проверьте файл заказов).');
             if(missingName) warn('Нет наименования 1С: ' + missingName + ' (взято название из листа сборки).');
             if(missingPhoto) warn('Фото в листе сборки не найдено для ' + missingPhoto + ' строк.');
             render();
-            for(const id of ['downloadBtn','downloadShkBtn','downloadPickingPdfBtn']) $(id).disabled=false;
+            for(const id of ['downloadBtn','downloadPickingPdfBtn']) $(id).disabled=false;
+            $('downloadShkBtn').disabled=!labels;
             $('resultsSection').classList.remove('hidden');
             progress(100,'Готово');
         } catch(error) {
@@ -263,7 +276,7 @@
     $('startBtn').addEventListener('click',build);
     $('showAllBtn').addEventListener('click',()=>render(true));
     $('downloadBtn').addEventListener('click',()=>{ if(result) download(result.xlsx,'Лист подбора.xlsx'); });
-    $('downloadShkBtn').addEventListener('click',()=>{ if(result) download(result.labels,'ШК по порядку.pdf'); });
+    $('downloadShkBtn').addEventListener('click',()=>{ if(result?.labels) download(result.labels,'ШК по порядку.pdf'); });
     PickingPDF.bind('downloadPickingPdfBtn',()=>PickingPDF.ozonImages(result.rows,result.rows,
         result.rows.filter(r=>r.legacy).map(r=>r.posting)));
 })();

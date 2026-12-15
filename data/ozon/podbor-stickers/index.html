@@ -6,12 +6,13 @@
     <title>Лист подбора и этикетки: без фото · Ozon</title>
     <link rel="stylesheet" href="styles.css">
     <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("ra-theme")||"light")}catch(e){}</script>
-    <script src="../../wildberries/wb-lp-pics/vendor/pdf.min.js"></script>
+    <script src="../../../vendor/pdfjs-compat.js?v=4.10.38-1"></script>
     <script src="../../wildberries/wb-lp-pics/vendor/pdf-lib.min.js"></script>
     <script src="../../wildberries/wb-lp-pics/vendor/jszip.min.js"></script>
-    <script src="../../wildberries/wb-lp-pics/vendor/xlsx.full.min.js"></script>
+    <script src="../../../vendor/xlsx-0.20.3.full.min.js"></script>
     <link rel="stylesheet" href="../../../brand/ozon.css">
     <link rel="stylesheet" href="../../../assets/picking-layout.css?v=1">
+    <link rel="stylesheet" href="../../../assets/result-freshness.css?v=audit-20261215">
 </head>
 <body>
     <div class="container">
@@ -106,11 +107,11 @@
                 <div class="picking-download-group" role="group" aria-label="Этикетки по порядку">
                     <h4>Этикетки по порядку</h4>
                     <div class="picking-download-group__actions">
-                        <button class="export-btn primary" id="downloadPdfBtn" aria-label="Скачать этикетки по порядку в PDF">PDF</button>
+                        <button class="export-btn primary" id="downloadPdfBtn" disabled aria-label="Скачать этикетки по порядку в PDF">PDF</button>
                     </div>
                 </div>
             </div>
-            <h4 class="preview-title">Предпросмотр листа (порядок = порядок наклеек)</h4>
+            <h4 class="preview-title">Предпросмотр листа</h4>
             <div class="table-wrapper">
                 <table>
                     <thead>
@@ -127,9 +128,10 @@
     </div>
 
     <script src="../../yandex-market/podpis-etiketok/fontkit.local.js?v=2"></script>
-    <script src="../../../assets/picking-pdf.js?v=1"></script>
-    <script src="script.js?v=pdf1"></script>
+    <script src="../../../assets/picking-pdf.js?v=audit-20261215"></script>
+    <script src="script.js?v=audit-20261215"></script>
 
     <script src="../../../assets/picking-readiness.js?v=1"></script>
+    <script src="../../../assets/result-freshness.js?v=audit-20261215"></script>
 </body>
 </html>

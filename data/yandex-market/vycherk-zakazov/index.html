@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Вычерк заказов из акта · Яндекс Маркет</title>
-<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="../../wildberries/wb-lp-pics/vendor/pdf-lib.min.js"></script>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -94,6 +94,7 @@ canvas { max-width: 100%; border: 1px solid #E7E4F2; border-radius: 10px; backgr
 @media (max-width: 1200px) { .sverka-layout { grid-template-columns: 1fr; } .container { padding: 20px 15px; } }
 </style>
     <link rel="stylesheet" href="../../../brand/yandex.css">
+    <link rel="stylesheet" href="../../../assets/result-freshness.css?v=audit-20261215">
 </head>
 <body>
 <div class="container">
@@ -153,15 +154,18 @@ canvas { max-width: 100%; border: 1px solid #E7E4F2; border-radius: 10px; backgr
   <button class="start-btn" id="runBtn">▶️ ОБРАБОТАТЬ</button>
 
   <div id="resultsSection" class="results-section hidden">
-    <h3>👁️ Предпросмотр (первая страница)</h3>
+    <h3>👁️ Предпросмотр изменённых страниц</h3>
+    <p id="markSummary" role="status"></p>
+    <label for="markedPage">Страница с отметками:</label>
+    <select id="markedPage"></select>
     <canvas id="cv"></canvas>
     <button class="start-btn" id="saveBtn">📥 СКАЧАТЬ PDF</button>
   </div>
 </div>
 
 <script type="module">
-import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs';
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs';
+import * as pdfjsLib from '../../../vendor/pdfjs-4.10.38/pdf.min.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc = '../../../vendor/pdfjs-4.10.38/pdf.worker.min.mjs';
 
 const { PDFDocument, rgb } = PDFLib;
 
@@ -181,6 +185,39 @@ const cv = document.getElementById('cv');
 
 let originalPdfBytes = null;
 let processedPdfBytes = null;
+let inputsRevision = 0, pdfRevision = 0;
+let previewDoc = null, previewRevision = 0, previewTask = null;
+const markSummary = document.getElementById('markSummary');
+const markedPage = document.getElementById('markedPage');
+function clearMarkedResult() {
+    inputsRevision++;
+    processedPdfBytes = null;
+    previewDoc = null;
+    previewRevision++;
+    previewTask?.cancel();
+    resultsSection.classList.add('hidden');
+}
+numbers.addEventListener('input', clearMarkedResult);
+async function renderMarkedPreview() {
+    if (!previewDoc) return;
+    const generation = ++previewRevision;
+    const old = previewTask;
+    old?.cancel();
+    if (old) await old.promise.catch(() => {});
+    const page = await previewDoc?.getPage(Number(markedPage.value));
+    if (generation !== previewRevision || !page) return;
+    const vp = page.getViewport({ scale: 1.5 });
+    cv.width = vp.width;
+    cv.height = vp.height;
+    const render = page.render({ canvasContext: cv.getContext('2d'), viewport: vp });
+    previewTask = render;
+    try { await render.promise; }
+    catch (err) {
+        if (generation === previewRevision && err.name !== 'RenderingCancelledException')
+            pdfStatus.textContent = 'Не удалось построить предпросмотр: ' + err.message;
+    } finally { if (previewTask === render) previewTask = null; }
+}
+markedPage.addEventListener('change', () => void renderMarkedPreview());
 
 // --- Загрузка PDF ---
 choosePdfBtn.addEventListener('click', e => { e.stopPropagation(); pdfFile.click(); });
@@ -188,7 +225,17 @@ uploadArea.addEventListener('click', () => pdfFile.click());
 
 async function loadPdf(f) {
   if (!f) return;
-  originalPdfBytes = await f.arrayBuffer();
+  const current = ++pdfRevision;
+  clearMarkedResult();
+  originalPdfBytes = null;
+  try {
+    const bytes = await f.arrayBuffer();
+    if (current !== pdfRevision) return;
+    originalPdfBytes = bytes;
+  } catch (err) {
+    if (current === pdfRevision) pdfStatus.textContent = 'Не удалось прочитать PDF: ' + err.message;
+    return;
+  }
   fileName.textContent = '✓ ' + f.name;
   pdfStatus.textContent = 'PDF загружен. Можно нажимать «ОБРАБОТАТЬ».';
   processedPdfBytes = null;
@@ -210,7 +257,14 @@ numFileInput.addEventListener('change', e => {
   const f = e.target.files[0];
   if (!f) return;
   const reader = new FileReader();
-  reader.onload = ev => { numbers.value = ev.target.result; numFileName.textContent = '✓ ' + f.name; };
+  clearMarkedResult();
+  const revision = inputsRevision;
+  numbers.value = '';
+  reader.onload = ev => {
+    if (revision !== inputsRevision) return;
+    numbers.value = ev.target.result;
+    numFileName.textContent = '✓ ' + f.name;
+  };
   reader.readAsText(f);
 });
 
@@ -220,10 +274,13 @@ runBtn.addEventListener('click', async () => {
   const nums = numbers.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   if (!nums.length) { alert('Введите номера заказов'); return; }
 
+  clearMarkedResult();
+  const revision = inputsRevision;
+  const sourceBytes = originalPdfBytes;
   runBtn.disabled = true;
   try {
     pdfStatus.textContent = 'Анализирую PDF...';
-    const pdf = await pdfjsLib.getDocument({ data: originalPdfBytes.slice(0) }).promise;
+    const pdf = await pdfjsLib.getDocument({ isEvalSupported: false, data: sourceBytes.slice(0), isEvalSupported: false }).promise;
     const numPages = pdf.numPages;
 
     const pagesData = [];
@@ -243,7 +300,7 @@ runBtn.addEventListener('click', async () => {
       pagesData.push({ pageNum: p, tableMinX, tableMaxX, items });
     }
 
-    const foundRows = new Map();
+    const foundRows = new Map(), foundNumbers = new Set();
     for (const num of nums) {
       const cleanNum = num.replace(/\s+/g, '');
       for (const page of pagesData) {
@@ -259,6 +316,7 @@ runBtn.addEventListener('click', async () => {
             acc += items[j].str.replace(/[^0-9]/g, '');
             rowH = Math.max(rowH, items[j].h);
             if (acc === cleanNum) {
+              foundNumbers.add(cleanNum);
               const key = `${page.pageNum}_${Math.round(rowY / 2) * 2}`;
               if (!foundRows.has(key)) {
                 foundRows.set(key, { pageNum: page.pageNum, y: rowY, tableMinX: page.tableMinX, tableMaxX: page.tableMaxX });
@@ -273,7 +331,16 @@ runBtn.addEventListener('click', async () => {
 
     pdfStatus.textContent = `Найдено строк: ${foundRows.size}. Модифицирую PDF...`;
 
-    const pdfDoc = await PDFDocument.load(originalPdfBytes.slice(0));
+    if (revision !== inputsRevision) return;
+    const requested = [...new Set(nums.map(num => num.replace(/\s+/g, '')))];
+    const missing = requested.filter(num => !foundNumbers.has(num));
+    const summary = 'Найдено номеров: ' + foundNumbers.size + ' из ' + requested.length + '. ' +
+        (missing.length ? 'Не найдены: ' + missing.slice(0, 25).join(', ') + (missing.length > 25 ? '…' : '') + '.' : '');
+    if (!foundRows.size) {
+      pdfStatus.textContent = summary + ' PDF не создан. Проверьте формат и номера.';
+      return;
+    }
+    const pdfDoc = await PDFDocument.load(sourceBytes.slice(0));
     const pages = pdfDoc.getPages();
     const LINE_HEIGHT = 3, LINE_Y_OFFSET = -2;
 
@@ -289,19 +356,20 @@ runBtn.addEventListener('click', async () => {
       });
     }
 
-    processedPdfBytes = await pdfDoc.save();
-
-    const previewPdf = await pdfjsLib.getDocument({ data: processedPdfBytes.slice(0) }).promise;
-    const previewPage = await previewPdf.getPage(1);
-    const vp = previewPage.getViewport({ scale: 1.5 });
-    cv.width = vp.width; cv.height = vp.height;
-    await previewPage.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
-
+    const newBytes = await pdfDoc.save();
+    const newPreview = await pdfjsLib.getDocument({ isEvalSupported: false, data: newBytes.slice(0), isEvalSupported: false }).promise;
+    if (revision !== inputsRevision) return;
+    processedPdfBytes = newBytes;
+    previewDoc = newPreview;
+    const changedPages = [...new Set([...foundRows.values()].map(row => row.pageNum))].sort((a,b) => a-b);
+    markedPage.replaceChildren(...changedPages.map(num => new Option('Страница ' + num, String(num))));
+    markSummary.textContent = summary;
     resultsSection.classList.remove('hidden');
-    pdfStatus.textContent = `Готово. Выделено строк: ${foundRows.size}.`;
+    pdfStatus.textContent = 'Готово. Выделено строк: ' + foundRows.size + '.';
+    await renderMarkedPreview();
   } catch (err) {
     console.error(err);
-    pdfStatus.textContent = 'Ошибка: ' + err.message;
+    if (revision === inputsRevision) pdfStatus.textContent = 'Ошибка: ' + err.message;
   } finally {
     runBtn.disabled = false;
   }
@@ -319,5 +387,6 @@ saveBtn.addEventListener('click', () => {
   URL.revokeObjectURL(url);
 });
 </script>
+    <script src="../../../assets/result-freshness.js?v=audit-20261215"></script>
 </body>
 </html>

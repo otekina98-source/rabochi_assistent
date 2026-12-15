@@ -1,6 +1,10 @@
 let reestrNumbers = [];    // номера из столбика Телефон1 (реестр 1С)
 let cancelledNumbers = []; // номера из столбика Номер отправления (отменённые из ЛК)
 let matches = [];
+let manualMatches = [];
+let postingsReady = false;
+let postingsGeneration = 0;
+let reestrGeneration = 0;
 
 
 /* ---------- Утилиты ---------- */
@@ -327,6 +331,8 @@ function setupUpload(
 /* ---------- Загрузка реестра 1С ---------- */
 
 async function handleReestr(file) {
+    const generation = ++reestrGeneration;
+    invalidateResults();
 
     document
         .getElementById('reestrFileName')
@@ -368,7 +374,7 @@ async function handleReestr(file) {
 
         const sheets =
             await readSheets(file);
-
+        if (generation !== reestrGeneration) return;
 
         const res =
             collectColumn(
@@ -427,6 +433,7 @@ async function handleReestr(file) {
 
 
     } catch (err) {
+        if (generation !== reestrGeneration) return;
 
         status.textContent =
             '❌ Ошибка: ' +
@@ -446,373 +453,134 @@ async function handleReestr(file) {
 
 /* ---------- Загрузка отменённых из ЛК ---------- */
 
-async function handlePostings(file) {
-
-    document
-        .getElementById('postingsFileName')
-        .textContent =
-        file.name;
-
-
-    const status =
-        document.getElementById(
-            'postingsStatus'
-        );
-
-
-    status.textContent =
-        '⏳ Чтение файла...';
-
-
-    status.className =
-        'status';
-
-
-    cancelledNumbers = [];
-
-
-    if (!libReady()) {
-
-        status.textContent =
-            '❌ Не загрузилась библиотека для чтения Excel. Проверьте интернет и обновите страницу.';
-
-        status.className =
-            'status error';
-
-        return;
-
-    }
-
-
-    try {
-
-        const sheets =
-            await readSheets(file);
-
-
-        // Собираем все номера отправления;
-        // если в листе есть столбик «Статус» —
-        // параллельно только те,
-        // у которых статус отмены.
-
-        const all = [];
-        const cancelled = [];
-
-        const seenAll =
-            new Set();
-
-        const seenCancelled =
-            new Set();
-
-
-        let hasStatusCol = false;
-
-        let foundAny = false;
-
-
-        for (const rows of sheets) {
-
-            const nf =
-                findColInSheet(
-                    rows,
-                    'номеротправления'
-                );
-
-
-            if (!nf) continue;
-
-
-            foundAny = true;
-
-
-            const sf =
-                findColInSheet(
-                    rows,
-                    'статус'
-                );
-
-
-            if (sf) {
-                hasStatusCol = true;
-            }
-
-
-            for (
-                let r = nf.headerRow + 1;
-                r < rows.length;
-                r++
-            ) {
-
-                const row =
-                    rows[r] || [];
-
-
-                const key =
-                    normNumber(
-                        row[nf.col]
-                    );
-
-
-                if (!key) continue;
-
-
-                if (!seenAll.has(key)) {
-
-                    seenAll.add(key);
-
-                    all.push(key);
-
-                }
-
-
-                if (
-                    sf &&
-                    /отмен|cancel/i.test(
-                        normText(
-                            row[sf.col]
-                        )
-                    ) &&
-                    !seenCancelled.has(key)
-                ) {
-
-                    seenCancelled.add(key);
-
-                    cancelled.push(key);
-
-                }
-
-            }
-
-        }
-
-
-        if (!foundAny) {
-
-            status.textContent =
-                '❌ Не нашли столбик «Номер отправления» — проверьте, тот ли файл загружен.';
-
-            status.className =
-                'status error';
-
-            return;
-
-        }
-
-
-        let numbers = all;
-
-        let note = '';
-
-
-        if (
-            hasStatusCol &&
-            cancelled.length > 0
-        ) {
-
-            numbers =
-                cancelled;
-
-        } else if (hasStatusCol) {
-
-            note =
-                ' (взяты все строки файла)';
-
-        }
-
-
-        cancelledNumbers =
-            numbers;
-
-
-        status.textContent =
-            `✅ Найдено ${numbers.length} ${plural(
-                numbers.length,
-                'отменённое отправление',
-                'отменённых отправления',
-                'отменённых отправлений'
-            )} (столбик «Номер отправления»)${note}`;
-
-
-        status.className =
-            'status success';
-
-
-    } catch (err) {
-
-        status.textContent =
-            '❌ Ошибка: ' +
-            err.message;
-
-
-        status.className =
-            'status error';
-
-
-        console.error(err);
-
-    }
-
+const POSTING_RE = /^\d{1,10}-\d{1,5}-\d{1,3}$/;
+
+function invalidateResults() {
+    matches = [];
+    manualMatches = [];
+    document.getElementById('resultsSection').classList.add('hidden');
 }
 
+function isCancelledStatus(value) {
+    const status = String(value ?? '')
+        .trim().toLowerCase().replace(/ё/g, 'е').replace(/^[\x22'«]+|[\x22'»]+$/g, '').trim();
+    // Reject incomplete/negated statuses ("ожидает отмены", "не отменён").
+    return /^(?:отменен(?:а|о|ы)?(?:\s+(?:покупателем|продавцом|озоном|службой доставки|магазином|клиентом))?|отмена|cancelled|canceled)$/.test(status);
+}
 
-/* ---------- Сверка ---------- */
+function collectCancelled(sheets, allowStatusless) {
+    const records = new Map(), statusless = new Set();
+    let foundAny = false, hasStatusCol = false, invalid = 0;
+    for (const rows of sheets) {
+        const col = findColInSheet(rows, 'номеротправления');
+        if (!col) continue;
+        foundAny = true;
+        const header = rows[col.headerRow] || [];
+        const statusCol = header.findIndex(v => normText(v).toLowerCase() === 'статус');
+        hasStatusCol ||= statusCol >= 0;
+        for (const row of rows.slice(col.headerRow + 1)) {
+            const number = normNumber(row?.[col.col]);
+            if (!number) continue;
+            if (!POSTING_RE.test(number)) { invalid++; continue; }
+            if (statusCol < 0) { statusless.add(number); continue; }
+            const value = isCancelledStatus(row[statusCol]);
+            if (!records.has(number)) records.set(number, new Set());
+            records.get(number).add(value);
+        }
+    }
+    const conflicts = [...records].filter(([, values]) => values.size > 1).map(([number]) => number);
+    const numbers = hasStatusCol
+        ? [...records].filter(([, values]) => values.size === 1 && values.has(true)).map(([number]) => number)
+        : allowStatusless ? [...statusless] : [];
+    return { foundAny, hasStatusCol, statusless: statusless.size, invalid, conflicts, numbers };
+}
+
+function compareCancelled(reestr, cancelled) {
+    const exact = new Set(cancelled);
+    const left = new Map(), right = new Map();
+    const add = (map, num) => {
+        if (!POSTING_RE.test(num)) return;
+        const key = lenientKey(num);
+        if (!map.has(key)) map.set(key, new Set());
+        map.get(key).add(num);
+    };
+    reestr.forEach(num => add(left, num));
+    cancelled.forEach(num => add(right, num));
+    const matches = [], manual = [];
+    for (const num of reestr) {
+        if (!POSTING_RE.test(num)) continue;
+        if (exact.has(num)) { matches.push(num); continue; }
+        const key = lenientKey(num), candidates = right.get(key);
+        if (!candidates?.size) continue;
+        manual.push({num, candidates:[...candidates],
+            ambiguous: candidates.size !== 1 || left.get(key).size !== 1});
+    }
+    return { matches, manual };
+}
+
+async function handlePostings(file) {
+    const generation = ++postingsGeneration;
+    invalidateResults();
+    postingsReady = false;
+    cancelledNumbers = [];
+    document.getElementById('postingsFileName').textContent = file.name;
+    const status = document.getElementById('postingsStatus');
+    status.textContent = '⏳ Чтение файла…';
+    status.className = 'status';
+    if (!libReady()) {
+        status.textContent = 'Не загрузилась библиотека чтения Excel. Обновите страницу.';
+        status.className = 'status error';
+        return;
+    }
+    try {
+        const sheets = await readSheets(file);
+        if (generation !== postingsGeneration) return;
+        const allowStatusless = document.getElementById('postingsMode').value === 'cancelled-only';
+        const res = collectCancelled(sheets, allowStatusless);
+        if (!res.foundAny) throw new Error('В файле нет столбца «Номер отправления».');
+        if (!res.hasStatusCol && !allowStatusless) {
+            throw new Error('В общей выгрузке нужен столбец «Статус». Для отдельного списка отмен без статусов выберите соответствующий режим и загрузите файл заново.');
+        }
+        cancelledNumbers = res.numbers;
+        postingsReady = true;
+        const messages = ['Найдено отменённых отправлений: ' + cancelledNumbers.length + '.'];
+        if (!res.hasStatusCol) messages.push('Принят отдельный список отмен без колонки «Статус».');
+        if (res.hasStatusCol && res.statusless) messages.push('Пропущены листы без статуса: ' + res.statusless + ' отправлений.');
+        if (res.invalid) messages.push('Строк с неполным номером: ' + res.invalid + '.');
+        if (res.conflicts.length) messages.push('Противоречивые статусы: ' + res.conflicts.slice(0, 10).join(', ') +
+            (res.conflicts.length > 10 ? '…' : '') + '. Такие номера не включены, проверьте их в ЛК.');
+        status.textContent = messages.join(' ');
+        status.className = 'status success';
+    } catch (err) {
+        if (generation !== postingsGeneration) return;
+        status.textContent = 'Ошибка: ' + err.message;
+        status.className = 'status error';
+    }
+}
 
 async function startSverka() {
-
-    if (
-        reestrNumbers.length === 0
-    ) {
-
-        alert(
-            'Загрузите реестр 1С'
-        );
-
-        return;
-
-    }
-
-
-    if (
-        cancelledNumbers.length === 0
-    ) {
-
-        alert(
-            'Загрузите отменённые заказы из ЛК'
-        );
-
-        return;
-
-    }
-
-
-    document
-        .getElementById(
-            'progressSection'
-        )
-        .classList
-        .remove('hidden');
-
-
-    document
-        .getElementById(
-            'resultsSection'
-        )
-        .classList
-        .add('hidden');
-
-
-    document
-        .getElementById(
-            'startBtn'
-        )
-        .disabled = true;
-
-
-    const strictPost =
-        new Set(
-            cancelledNumbers
-        );
-
-
-    const lenientPost =
-        new Set(
-            cancelledNumbers.map(
-                lenientKey
-            )
-        );
-
-
-    const total =
-        reestrNumbers.length;
-
-
-    let done = 0;
-
-
-    matches = [];
-
-
-    for (
-        const num of reestrNumbers
-    ) {
-
-        if (
-            strictPost.has(num) ||
-            lenientPost.has(
-                lenientKey(num)
-            )
-        ) {
-
-            matches.push(num);
-
-        }
-
-
-        done++;
-
-
-        const pct =
-            Math.round(
-                (done / total) * 100
-            );
-
-
-        document
-            .getElementById(
-                'progressFill'
-            )
-            .style.width =
-            pct + '%';
-
-
-        document
-            .getElementById(
-                'progressPercent'
-            )
-            .textContent =
-            pct + '%';
-
-
-        document
-            .getElementById(
-                'progressDetails'
-            )
-            .textContent =
-            `Обработано ${done}/${total} | Реестр 1С: ${total} | Отменённых в ЛК: ${cancelledNumbers.length}`;
-
-
-        if (
-            done % 200 === 0
-        ) {
-
-            await new Promise(
-                r =>
-                    setTimeout(
-                        r,
-                        0
-                    )
-            );
-
-        }
-
-    }
-
-
+    if (!reestrNumbers.length) { alert('Загрузите реестр 1С'); return; }
+    if (!postingsReady) { alert('Загрузите выгрузку из ЛК Ozon'); return; }
+    const result = compareCancelled(reestrNumbers, cancelledNumbers);
+    matches = result.matches;
+    manualMatches = result.manual;
+    document.getElementById('progressSection').classList.add('hidden');
     showResults();
-
-
-    document
-        .getElementById(
-            'startBtn'
-        )
-        .disabled = false;
-
 }
-
 
 /* ---------- Результаты ---------- */
 
 function showResults() {
+    const review = document.getElementById('manualReview');
+    const list = document.getElementById('manualMatches');
+    list.replaceChildren();
+    manualMatches.forEach(({num,candidates,ambiguous}) => {
+        const item = document.createElement('li');
+        item.textContent = '1С: ' + num + '; ЛК: ' + candidates.join(', ') +
+            (ambiguous ? ' (неоднозначно)' : ' (отличаются ведущие нули)');
+        list.append(item);
+    });
+    review.hidden = !manualMatches.length;
 
     document
         .getElementById(
@@ -883,8 +651,7 @@ function showResults() {
                     "
                 >
 
-                    ✅ Совпадений нет —
-                    ни один заказ из реестра не отменён.
+                    Точных совпадений нет. Если ниже есть варианты, проверьте их в ЛК вручную.
 
                 </td>
 
@@ -1112,6 +879,7 @@ function fallbackCopy(
 /* ---------- CSV ---------- */
 
 function exportCSV() {
+    if (!matches.length) return;
 
     const csv =
         [
@@ -1151,11 +919,23 @@ function exportCSV() {
 
 
     a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 
 }
 
 
 /* ---------- Инициализация ---------- */
+
+document.getElementById('postingsMode').addEventListener('change', () => {
+    ++postingsGeneration;
+    cancelledNumbers = [];
+    postingsReady = false;
+    invalidateResults();
+    const status = document.getElementById('postingsStatus');
+    status.textContent = 'Режим изменён. Загрузите файл заново.';
+    status.className = 'status';
+    document.getElementById('postingsFileInput').value = '';
+});
 
 setupUpload(
     'reestrUploadArea',

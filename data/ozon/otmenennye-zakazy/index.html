@@ -18,10 +18,11 @@
         } catch (e) {}
     </script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="../../../vendor/xlsx-0.20.3.full.min.js"></script>
     <link rel="stylesheet" href="../../../brand/ozon.css">
     <link rel="stylesheet" href="../../../assets/file-help.css?v=1">
     <link rel="stylesheet" href="../../../assets/reconciliation-next.css?v=1">
+    <link rel="stylesheet" href="../../../assets/result-freshness.css?v=audit-20261215">
 </head>
 
 <body>
@@ -182,6 +183,14 @@
                 </div>
 
 
+                <p class="area-desc">
+                    <label for="postingsMode"><strong>Что в файле из ЛК</strong></label>
+                    <select id="postingsMode">
+                        <option value="all-with-status">Общая выгрузка со столбцом «Статус»</option>
+                        <option value="cancelled-only">Подтверждаю: в файле только отмены (допустимо без статусов)</option>
+                    </select>
+                </p>
+
                 <div
                     class="upload-area postings-upload"
                     id="postingsUploadArea"
@@ -240,7 +249,7 @@
                     id="postingsStatus"
                     class="status"
                 ></div>
-                <p class="file-help-retry" data-after-error><strong>Что проверить:</strong> Не подставляйте общую выгрузку без статусов: если столбца «Статус» нет, сверка считает все строки списка отменёнными.</p>
+                <p class="file-help-retry" data-after-error><strong>Что проверить:</strong> Для общей выгрузки нужен столбец «Статус». Если его нет, отдельный список отмен нужно подтвердить перед загрузкой.</p>
                 <details class="file-help">
                     <summary>Формат файла и пример</summary>
                     <p>Из ЛК Ozon нужен столбец «Номер отправления». Если в выгрузке есть разные статусы, оставьте также столбец «Статус».</p>
@@ -371,6 +380,12 @@
         </div>
 
 
+        <div id="manualReview" class="file-help" hidden>
+            <h4>Проверьте вручную: совпадения только после удаления ведущих нулей</h4>
+            <p>Эти номера не копируются и не попадают в CSV для отмены.</p>
+            <ul id="manualMatches"></ul>
+        </div>
+
         <div class="result-actions">
 
             <button
@@ -399,9 +414,10 @@
 </div>
 
 
-<script src="script.js?v=2"></script>
+<script src="script.js?v=audit-20261215"></script>
 
 
-    <script src="../../../assets/reconciliation-next.js?v=1"></script>
+    <script src="../../../assets/reconciliation-next.js?v=audit-20261215"></script>
+    <script src="../../../assets/result-freshness.js?v=audit-20261215"></script>
 </body>
 </html>

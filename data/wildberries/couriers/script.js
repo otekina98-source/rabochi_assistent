@@ -17,22 +17,42 @@ uploadArea.addEventListener('drop', e => {
 
 excelInput.addEventListener('change', e => { if (e.target.files[0]) handleExcel(e.target.files[0]); });
 
+function escapePreview(value) {
+    return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
 function handleExcel(file) {
     document.getElementById('excelFileName').textContent = file.name;
     const status = document.getElementById('excelStatus');
     status.textContent = '⏳ Чтение Excel...';
     status.className = 'status';
     
+    excelData = [];
+    document.getElementById('generateBtn').disabled = true;
+    document.getElementById('dataPreview').classList.add('hidden');
     const reader = new FileReader();
+    reader.onerror = () => {
+        status.textContent = 'Ошибка: браузер не смог прочитать файл.';
+        status.className = 'status error';
+    };
     reader.onload = (e) => {
         try {
             const data = new Uint8Array(e.target.result);
             const workbook = XLSX.read(data, { type: 'array', cellDates: true });
             const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-            const jsonData = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+            if (!firstSheet) throw new Error('В Excel не найден лист с данными.');
+            const grid = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+            const fields = [
+                ['Стикер', h => h.includes('стикер')],
+                ['Склад', h => h.includes('склад')],
+                ['Дата доставки', h => h.includes('дата') && h.includes('доставк')]
+            ];
+            const normalize = v => String(v ?? '').trim().toLowerCase();
+            const header = grid.slice(0, 25).findIndex(row => fields.every(([, test]) => row.some(v => test(normalize(v)))));
+            if (header < 0) throw new Error('Проверьте заголовки Excel: нужны «Стикер», «Склад» и «Дата доставки».');
+            const firstRow = firstSheet['!ref'] ? XLSX.utils.decode_range(firstSheet['!ref']).s.r : 0;
+            const jsonData = XLSX.utils.sheet_to_json(firstSheet, { defval: '', range: firstRow + header });
             
-            console.log('Сырые данные:', jsonData.length, 'записей');
-            console.log('Первые 3 записи:', jsonData.slice(0, 3));
             
             // Нормализуем данные
             excelData = jsonData.map(row => {
@@ -67,10 +87,12 @@ function handleExcel(file) {
                     else if (lowerKey.includes('номер') && lowerKey.includes('авто')) normalized.courierCar = String(row[key]).trim();
                 }
                 return normalized;
-            }).filter(row => row.sticker); // убираем пустые
+            }).filter(row => row.sticker);
+            if (!excelData.length) throw new Error('Нет строк с заполненным стикером.');
+            if (!excelData.some(row => row.deliveryDate && row.warehouse)) {
+                throw new Error('Нет заказов с заполненными датой доставки и складом.');
+            }
             
-            console.log('После нормализации:', excelData.length, 'записей');
-            console.log('Пример:', excelData.slice(0, 2));
             
             status.textContent = `✅ Загружено ${excelData.length} записей`;
             status.className = 'status success';
@@ -83,7 +105,7 @@ function handleExcel(file) {
             populateDateFilters();
             
         } catch (err) {
-            console.error('Ошибка загрузки:', err);
+            excelData = [];
             status.textContent = ' Ошибка: ' + err.message;
             status.className = 'status error';
         }
@@ -130,12 +152,6 @@ async function generateFiles() {
         if (selectedDates.length === 0) { alert('Выберите хотя бы одну дату'); return; }
         if (selectedWarehouses.length === 0) { alert('Выберите хотя бы один склад'); return; }
         
-        console.log('========================================');
-        console.log('Всего загружено:', excelData.length, 'записей');
-        console.log('Выбранные склады:', selectedWarehouses);
-        console.log('Выбранные даты:', selectedDates);
-        console.log('Фильтр статуса:', statusFilter);
-        console.log('========================================');
         
         // Проверяем каждый заказ
         const lostOrders = [];
@@ -160,17 +176,6 @@ async function generateFiles() {
             return isMatch;
         });
         
-        console.log('========================================');
-        console.log('Прошло фильтрацию:', filteredData.length, 'заказов');
-        console.log('Не прошло:', lostOrders.length, 'заказов');
-        console.log('Потерянные заказы:');
-        lostOrders.forEach(order => {
-            console.log(`#${order.index} ${order.sticker} - причина: ${order.reason}`);
-            console.log(`  Склад: "${order.warehouse}" (выбрано: ${selectedWarehouses})`);
-            console.log(`  Дата: "${order.deliveryDate}" (выбрано: ${selectedDates})`);
-            console.log(`  Статус: "${order.status}" (фильтр: "${statusFilter}")`);
-        });
-        console.log('========================================');
         
         if (filteredData.length === 0) {
             alert('Нет данных по выбранным фильтрам');
@@ -187,10 +192,6 @@ async function generateFiles() {
             }
         });
         
-        console.log('Сгруппированные данные:');
-        Object.entries(groupedData).forEach(([warehouse, orders]) => {
-            console.log(`  ${warehouse}: ${orders.length} заказов`);
-        });
         
         // Показываем предпросмотр
         showPreview();
@@ -278,7 +279,7 @@ function showTextPreview() {
         <head><title>Предпросмотр</title></head>
         <body style="font-family: monospace; white-space: pre-wrap;">
             <h2>Предпросмотр файлов</h2>
-            <pre>${previewText}</pre>
+            <pre>${escapePreview(previewText)}</pre>
         </body>
         </html>
     `);

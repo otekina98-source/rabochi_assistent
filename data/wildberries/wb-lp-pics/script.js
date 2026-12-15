@@ -1,5 +1,5 @@
 // Use the matching local PDF.js worker; no CDN access is needed at runtime.
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf.worker.min.js', document.currentScript.src).href;
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('../../../vendor/pdfjs-4.10.38/pdf.worker.min.mjs', document.currentScript.src).href;
 const LP_WITHOUT_IMAGES = document.body.dataset.lpMode === 'without-images';
 
 /* ЛП ВБ с картинками и 1С
@@ -18,6 +18,8 @@ let ordersData = null; // { map: Map(№ задания -> Номер докум
 
 let built = null;   // { rows, blob, noDoc, noName }
 let showAllMode = false;
+let uploadsPending = 0;
+let building = false;
 
 /* ============================ Служебные ============================ */
 
@@ -35,14 +37,26 @@ function setProgress(pct, text, details) {
 }
 
 function updateStartBtn() {
-    document.getElementById('startBtn').disabled = !(listData && shkData && priceData && ordersData);
+    document.getElementById('startBtn').disabled = building || uploadsPending > 0 || !(listData && shkData && priceData && ordersData);
 }
 
 function wireUpload(areaId, inputId, handler) {
     const area = document.getElementById(areaId);
     const input = document.getElementById(inputId);
+    let reading = false;
+    async function read(file) {
+        if (!file || building || reading) return;
+        reading = true;
+        uploadsPending++;
+        built = null;
+        ['downloadBtn','downloadPickingPdfBtn','downloadShkBtn'].forEach(id => document.getElementById(id).disabled = true);
+        ['resultsSection','warningsSection'].forEach(id => document.getElementById(id).classList.add('hidden'));
+        updateStartBtn();
+        try { await handler(file); }
+        finally { uploadsPending--; reading = false; updateStartBtn(); }
+    }
     input.addEventListener('change', e => {
-        if (e.target.files[0]) handler(e.target.files[0]);
+        if (e.target.files[0]) read(e.target.files[0]);
         input.value = '';
     });
     area.addEventListener('dragover', e => { e.preventDefault(); area.classList.add('dragover'); });
@@ -51,7 +65,7 @@ function wireUpload(areaId, inputId, handler) {
         e.preventDefault();
         area.classList.remove('dragover');
         const file = e.dataTransfer.files[0];
-        if (file) handler(file);
+        if (file) read(file);
     });
 }
 
@@ -108,9 +122,11 @@ async function handleListPdf(file) {
     try {
         const buf = new Uint8Array(await file.arrayBuffer());
         const bytesKeep = new Uint8Array(buf); // копия для pdf-lib — pdf.js забирает буфер себе
-        const doc = await pdfjsLib.getDocument({ data: buf }).promise;
+        const doc = await pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise;
         const rows = [];
         const seen = new Set();
+        const taskAnchors = new Set();
+        let repeatedTasks = 0, incompleteRows = 0;
         const pageGeoms = [];
         let bounds = null, headerY = null;
 
@@ -153,7 +169,9 @@ async function handleListPdf(file) {
             // якоря строк — 10-значные номера в первой колонке
             const anchors = [];
             for (const it of items) {
-                if (colOf(it.x) === 'num' && /^\d{10}$/.test(it.s) && !seen.has(it.s)) {
+                if (colOf(it.x) === 'num' && /^\d{10}$/.test(it.s)) {
+                    if (taskAnchors.has(it.s)) { repeatedTasks++; continue; }
+                    taskAnchors.add(it.s);
                     anchors.push({ y: it.y, num: it.s });
                 }
             }
@@ -181,7 +199,7 @@ async function handleListPdf(file) {
                 if (seen.has(num)) continue;
                 const article = joinYX(c.article).replace(/\s+/g, '');
                 const sticker = joinYX(c.sticker).replace(/\s+/g, '');
-                if (!article || !sticker) continue;
+                if (!article || !sticker) { incompleteRows++; continue; }
                 seen.add(num);
                 const row = {
                     num: num,
@@ -256,7 +274,7 @@ async function handleListPdf(file) {
                 best.row.photo = imageOf(obj);
             }
         }
-        listData = { rows: rows, name: file.name };
+        listData = { rows, name: file.name, repeatedTasks, incompleteRows };
         setStatus('docxStatus', `✅ Строк: ${rows.length}${LP_WITHOUT_IMAGES ? '' : ' (фото: ' + rows.filter(r => r.photo).length + ')'}`, 'success');
     } catch (err) {
         listData = null;
@@ -296,36 +314,51 @@ function pageContent(doc, page) {
    по строкам листа и собирается «шк по порядку». */
 async function handleShk(file) {
     document.getElementById('shkFileName').textContent = file.name;
-    setStatus('shkStatus', '⏳ Рендерим этикетки...', '');
+    setStatus('shkStatus', '⏳ Читаем этикетки...', '');
     try {
         const buf = new Uint8Array(await file.arrayBuffer());
         const bytesKeep = new Uint8Array(buf); // копия для pdf-lib — pdf.js забирает буфер себе
-        const doc = await pdfjsLib.getDocument({ data: buf }).promise;
+        const doc = await pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise;
         const ordered = [];
         const byStickerIdx = new Map();
+        const pagesBySticker = new Map();
         for (let p = 1; p <= doc.numPages; p++) {
             const page = await doc.getPage(p);
-            const vp = page.getViewport({ scale: 2 });
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.floor(vp.width);
-            canvas.height = Math.floor(vp.height);
-            const ctx2 = canvas.getContext('2d', { alpha: false });
-            ctx2.fillStyle = '#ffffff';
-            ctx2.fillRect(0, 0, canvas.width, canvas.height);
-            await page.render({ canvasContext: ctx2, viewport: vp }).promise;
-            const dataUrl = canvas.toDataURL('image/png');
-            ordered.push({
-                bytes: Uint8Array.from(atob(dataUrl.split(',')[1]), c => c.charCodeAt(0)),
-                w: canvas.width, h: canvas.height
-            });
+            if (!LP_WITHOUT_IMAGES) {
+                const vp = page.getViewport({ scale: 2 });
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.floor(vp.width);
+                canvas.height = Math.floor(vp.height);
+                const ctx2 = canvas.getContext('2d', { alpha: false });
+                ctx2.fillStyle = '#ffffff';
+                ctx2.fillRect(0, 0, canvas.width, canvas.height);
+                await page.render({ canvasContext: ctx2, viewport: vp }).promise;
+                const dataUrl = canvas.toDataURL('image/png');
+                ordered.push({
+                    bytes: Uint8Array.from(atob(dataUrl.split(',')[1]), c => c.charCodeAt(0)),
+                    w: canvas.width, h: canvas.height
+                });
+                canvas.width = canvas.height = 0;
+            }
             const tc = await page.getTextContent();
-            const m = tc.items.map(it => it.str).join(' ').match(/WB\s*(\d{4,8})\s*(\d{3,8})/);
-            if (m && !byStickerIdx.has(m[1] + m[2])) byStickerIdx.set(m[1] + m[2], p - 1);
+            const keys = new Set([...tc.items.map(it => it.str).join(' ')
+                .matchAll(/WB\s*(\d{4,8})\s*(\d{3,8})/gi)].map(m => m[1] + m[2]));
+            for (const key of keys) {
+                if (!pagesBySticker.has(key)) pagesBySticker.set(key, []);
+                // An ambiguous page must not become a uniquely matched label.
+                pagesBySticker.get(key).push(p - 1);
+                if (keys.size > 1) pagesBySticker.get(key).push(p - 1);
+            }
+            page.cleanup();
             setProgress(Math.round(p / doc.numPages * 90), 'Рендер этикеток: ' + p + '/' + doc.numPages, '');
             if (p % 10 === 0) await new Promise(r => setTimeout(r, 0));
         }
-        shkData = { ordered: ordered, byStickerIdx: byStickerIdx, pages: doc.numPages, bytes: bytesKeep, name: file.name };
-        setStatus('shkStatus', `✅ Этикеток: ${ordered.length} (ШК распознано: ${byStickerIdx.size})`, 'success');
+        for (const [key, indexes] of pagesBySticker) {
+            if (indexes.length === 1) byStickerIdx.set(key, indexes[0]);
+        }
+        shkData = { ordered, byStickerIdx, pagesBySticker, pages: doc.numPages, bytes: bytesKeep, name: file.name };
+        await doc.destroy();
+        setStatus('shkStatus', `✅ Этикеток: ${shkData.pages} (однозначных ШК: ${byStickerIdx.size})`, 'success');
     } catch (err) {
         shkData = null;
         setStatus('shkStatus', '❌ Ошибка: ' + err.message, 'error');
@@ -334,22 +367,36 @@ async function handleShk(file) {
     updateStartBtn();
 }
 
-/* «шк по порядку»: страницы этикеток в порядке строк листа
-   (сопоставление по ШК на странице), остальные — в конец */
+// A printable batch must be a complete one-to-one correspondence.
+function planWbLabels(rows, shk) {
+    const order = [], missing = [], ambiguous = [];
+    const used = new Set(), counts = new Map();
+    for (const row of rows) {
+        const key = normKey(row.sticker);
+        counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    for (const row of rows) {
+        const key = normKey(row.sticker);
+        const page = shk.byStickerIdx.get(key);
+        if (counts.get(key) > 1 || (shk.pagesBySticker?.get(key)?.length || 0) > 1 || used.has(page)) {
+            ambiguous.push(row.num);
+        } else if (!Number.isInteger(page) || page < 0 || page >= shk.pages) {
+            missing.push(row.num);
+        } else {
+            order.push(page);
+            used.add(page);
+        }
+    }
+    return { order, missing, ambiguous, extras: shk.pages - used.size };
+}
+
 async function buildShkPdf(rows, shk) {
     const src = await PDFLib.PDFDocument.load(shk.bytes);
-    const order = [];
-    const used = new Set();
-    for (const r of rows) {
-        const pi = shk.byStickerIdx.get(normKey(r.sticker));
-        if (pi != null && !used.has(pi)) { order.push(pi); used.add(pi); }
-    }
-    const rest = [];
-    for (let i = 0; i < src.getPageCount(); i++) if (!used.has(i)) rest.push(i);
+    const plan = planWbLabels(rows, { ...shk, pages: src.getPageCount() });
+    if (!plan.order.length || plan.missing.length || plan.ambiguous.length || plan.extras) return null;
     const out = await PDFLib.PDFDocument.create();
-    const pages = await out.copyPages(src, order.concat(rest));
-    pages.forEach(p => out.addPage(p));
-    return await out.save();
+    for (const page of await out.copyPages(src, plan.order)) out.addPage(page);
+    return out.save();
 }
 
 /* Прайс: сами находим колонки «артикул» и «наименование» — формат файла
@@ -716,7 +763,9 @@ function buildLpXlsx(rows) {
 /* ============================ Сборка ============================ */
 
 async function startBuild() {
-    if (!(listData && shkData && priceData && ordersData)) return;
+    if (building || uploadsPending || !(listData && shkData && priceData && ordersData)) return;
+    building = true;
+    built = null;
     const btn = document.getElementById('startBtn');
     btn.disabled = true;
     document.getElementById('resultsSection').classList.add('hidden');
@@ -727,8 +776,14 @@ async function startBuild() {
     try {
         setProgress(10, 'Собираем строки...', '');
         await new Promise(r => setTimeout(r, 30));
+        const duplicatedKeys = new Set(), seenKeys = new Set();
+        for (const r of listData.rows) {
+            const key = normKey(r.sticker);
+            if (seenKeys.has(key)) duplicatedKeys.add(key);
+            seenKeys.add(key);
+        }
         const rows = listData.rows.map(r => {
-            const pi = shkData.byStickerIdx.get(normKey(r.sticker));
+            const pi = duplicatedKeys.has(normKey(r.sticker)) ? undefined : shkData.byStickerIdx.get(normKey(r.sticker));
             const oneC = priceData.map.get(normKey(r.article)) || '';
             return {
                 num: r.num,
@@ -739,6 +794,7 @@ async function startBuild() {
                 name1c: oneC || r.name,   // нет в прайсе — оставляем наименование из ЛК
                 miss: !oneC,              // и помечаем для жёлтой подсветки
                 docNum: ordersData.map.get(r.num) || '',
+                hasLabel: pi != null,
                 label: (pi != null && pi < shkData.ordered.length) ? shkData.ordered[pi] : null
             };
         });
@@ -753,24 +809,31 @@ async function startBuild() {
 
         // «шк по порядку» — страницы этикеток в порядке строк листа
         setProgress(88, 'Собираем «шк по порядку»...', '');
-        const shkBytes = await buildShkPdf(rows, { bytes: shkData.bytes, byStickerIdx: shkData.byStickerIdx });
-        const shkBlob = new Blob([shkBytes], { type: 'application/octet-stream' }); // octet-stream — принудительное скачивание
-        setProgress(100, 'Готово!', `Строк: ${rows.length} | С номером документа: ${rows.length - noDoc} | Из 1С: ${rows.length - noName} | Этикеток: ${rows.filter(r => r.label).length}`);
+        const labelPlan = planWbLabels(rows, shkData);
+        let shkBlob = null;
+        let labelError = false;
+        if (!listData.repeatedTasks && !listData.incompleteRows && !labelPlan.missing.length && !labelPlan.ambiguous.length && !labelPlan.extras) {
+            try {
+                const shkBytes = await buildShkPdf(rows, shkData);
+                if (shkBytes) shkBlob = new Blob([shkBytes], { type: 'application/pdf' });
+            } catch (_) { labelError = true; }
+        }
+        setProgress(100, 'Готово!', `Строк: ${rows.length} | С номером документа: ${rows.length - noDoc} | Из 1С: ${rows.length - noName} | Этикеток: ${rows.filter(r => r.hasLabel).length}`);
 
-        built = { rows, blob, shkBlob, noDoc, noName };
+        built = { rows, blob, shkBlob, labelPlan, labelError, noDoc, noName };
         showResults();
     } catch (err) {
         console.error(err);
         setProgress(0, '❌ Ошибка: ' + err.message, '');
     }
-    btn.disabled = false;
+    building = false;
     updateStartBtn();
 }
 
 /* ============================ Результаты ============================ */
 
 function showResults() {
-    const { rows, noDoc, noName } = built;
+    const { rows, noDoc, noName, labelPlan, labelError } = built;
 
     document.getElementById('summary').innerHTML = `
         <div class="summary-card ok">
@@ -786,7 +849,7 @@ function showResults() {
             <div class="lbl">Наименований из 1С</div>
         </div>
         <div class="summary-card ok">
-            <span class="num">${LP_WITHOUT_IMAGES ? rows.filter(r => r.label).length : rows.filter(r => r.photo).length}</span>
+            <span class="num">${LP_WITHOUT_IMAGES ? rows.filter(r => r.hasLabel).length : rows.filter(r => r.photo).length}</span>
             <div class="lbl">${LP_WITHOUT_IMAGES ? 'С этикеткой ШК' : 'С фото товара'}</div>
         </div>
     `;
@@ -794,23 +857,24 @@ function showResults() {
     let warnHtml = '';
     if (noDoc) {
         const nums = rows.filter(r => !r.docNum).map(r => r.num).slice(0, 10).join(', ');
-        warnHtml += `<p><strong>⚠️ ${noDoc} задани(й) без «Номера документа»</strong> — не нашлись в заказах МБТ 30 по «Идентификатору МП»: ${nums}${noDoc > 10 ? ' …' : ''}</p>`;
+        warnHtml += `<p><strong>⚠️ ${noDoc} задани(й) без «Номера документа»</strong> — не нашлись в заказах МБТ 30 по «Идентификатору МП»: ${escapeXml(nums)}${noDoc > 10 ? ' …' : ''}</p>`;
     }
     if (noName) {
         const arts = rows.filter(r => r.miss).map(r => r.article).slice(0, 10).join(', ');
-        warnHtml += `<p><strong>⚠️ ${noName} артикул(ов) не нашлось в прайсе</strong> — в «Наименовании 1С» оставлено наименование из ЛК, строки подсвечены жёлтым: ${arts}${noName > 10 ? ' …' : ''}</p>`;
+        warnHtml += `<p><strong>⚠️ ${noName} артикул(ов) не нашлось в прайсе</strong> — в «Наименовании 1С» оставлено наименование из ЛК, строки подсвечены жёлтым: ${escapeXml(arts)}${noName > 10 ? ' …' : ''}</p>`;
     }
     const noPhoto = rows.filter(r => !r.photo).length;
     if (!LP_WITHOUT_IMAGES && noPhoto) {
         warnHtml += `<p><strong>ℹ️ ${noPhoto} строк(ы) без фото товара</strong> — в PDF не нашлась картинка для этих строк.</p>`;
     }
-    const noLabel = rows.filter(r => !r.label).length;
-    if (noLabel) {
-        const nums = rows.filter(r => !r.label).map(r => r.num).slice(0, 10).join(', ');
-        warnHtml += `<p><strong>⚠️ ${noLabel} строк(и) без этикетки</strong> — ШК из листа не нашёлся на страницах файла шк: ${nums}${noLabel > 10 ? ' …' : ''}</p>`;
-    }
-    if (shkData.pages > rows.length) {
-        warnHtml += `<p><strong>ℹ️ Этикеток (${shkData.pages}) больше, чем строк (${rows.length})</strong> — лишние добавлены в конец файла «шк по порядку».</p>`;
+    if (!built.shkBlob) {
+        warnHtml += '<p><strong>PDF этикеток не сформирован. Лист подбора доступен отдельно.</strong></p>';
+        if (labelPlan.missing.length) warnHtml += '<p>Задания без этикетки: ' + escapeXml(labelPlan.missing.slice(0, 10).join(', ')) + '.</p>';
+        if (labelPlan.ambiguous.length) warnHtml += '<p>Неоднозначные этикетки для заданий: ' + escapeXml(labelPlan.ambiguous.slice(0, 10).join(', ')) + '.</p>';
+        if (labelPlan.extras) warnHtml += '<p>Не привязано страниц: ' + labelPlan.extras + '.</p>';
+        if (listData.repeatedTasks) warnHtml += '<p>Повторы номеров заданий в исходном листе: ' + listData.repeatedTasks + '. Проверьте строки перед печатью.</p>';
+        if (listData.incompleteRows) warnHtml += '<p>Неполные строки исходного листа: ' + listData.incompleteRows + '.</p>';
+        if (labelError) warnHtml += '<p>Не удалось пересобрать PDF. Загрузите исходный файл ещё раз.</p>';
     }
     if (warnHtml) {
         document.getElementById('warningsBox').innerHTML = warnHtml;
@@ -830,7 +894,7 @@ function showResults() {
     }
 
     document.getElementById('downloadBtn').disabled = false;
-    document.getElementById('downloadShkBtn').disabled = false;
+    document.getElementById('downloadShkBtn').disabled = !built.shkBlob;
 
     document.getElementById('resultsSection').classList.remove('hidden');
     document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
@@ -841,12 +905,12 @@ function renderPreview() {
     const limit = showAllMode ? rows.length : Math.min(rows.length, 100);
     document.getElementById('resultsBody').innerHTML = rows.slice(0, limit).map(r => `
         <tr>
-            <td>${r.docNum || '—'}</td>
-            <td>${r.num}</td>
-            ${LP_WITHOUT_IMAGES ? '' : `<td class="name-cell">${r.name || '—'}</td>`}
-            <td class="name-cell">${r.name1c || '—'}</td>
-            <td>${r.article || '—'}</td>
-            <td>${r.sticker ? r.sticker.replace(/(\d{4})$/, '<b>$1</b>') : '—'}</td>
+            <td>${escapeXml(r.docNum || '—')}</td>
+            <td>${escapeXml(r.num)}</td>
+            ${LP_WITHOUT_IMAGES ? '' : `<td class="name-cell">${escapeXml(r.name || '—')}</td>`}
+            <td class="name-cell">${escapeXml(r.name1c || '—')}</td>
+            <td>${escapeXml(r.article || '—')}</td>
+            <td>${r.sticker ? escapeXml(r.sticker).replace(/(\d{4})$/, '<b>$1</b>') : '—'}</td>
             ${LP_WITHOUT_IMAGES ? '' : `<td>${r.photo ? '✓' : '—'}</td>`}
         </tr>`).join('') +
     (limit < rows.length

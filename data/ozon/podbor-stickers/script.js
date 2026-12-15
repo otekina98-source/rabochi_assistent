@@ -3,7 +3,7 @@
    Выход: Лист подбора (Excel или PDF, по алфавиту) + Наклейки (PDF в том же порядке) */
 
 pdfjsLib.GlobalWorkerOptions.workerSrc =
-    '../../wildberries/wb-lp-pics/vendor/pdf.worker.min.js';
+    '../../../vendor/pdfjs-4.10.38/pdf.worker.min.mjs';
 
 /* ============================ Состояние ============================ */
 
@@ -15,6 +15,15 @@ const state = {
 
 let built = null;     // { rows, xlsxBlob, pdfBlob, missing, extra }
 let showAllMode = false;
+let building = false;
+let revision = 0;
+const uploadTokens = {};
+const pending = new Set();
+const clearResults = () => {
+    built = null;
+    document.getElementById('resultsSection').classList.add('hidden');
+    document.getElementById('warningsSection').classList.add('hidden');
+};
 
 /* ============================ Служебные ============================ */
 
@@ -49,16 +58,30 @@ function setProgress(pct, text, details) {
 
 function updateStartBtn() {
     document.getElementById('startBtn').disabled =
-        !(state.price && state.lp && state.ticket);
+        building || pending.size > 0 || !(state.price && state.lp && state.ticket);
 }
 
 /* ============================ Загрузка файлов ============================ */
 
+
 function wireUpload(areaId, inputId, statusId, nameId, handler) {
     const area = document.getElementById(areaId);
     const input = document.getElementById(inputId);
+    async function read(file) {
+        if (!file) return;
+        const token = Symbol(inputId);
+        uploadTokens[inputId] = token;
+        const current = () => uploadTokens[inputId] === token;
+        revision++;
+        pending.add(inputId);
+        clearResults();
+        document.getElementById('progressSection').classList.add('hidden');
+        updateStartBtn();
+        try { await handler(file, current); }
+        finally { if (current()) { pending.delete(inputId); updateStartBtn(); } }
+    }
     input.addEventListener('change', e => {
-        if (e.target.files[0]) handler(e.target.files[0]);
+        void read(e.target.files[0]);
         input.value = '';
     });
     area.addEventListener('dragover', e => { e.preventDefault(); area.classList.add('dragover'); });
@@ -66,19 +89,19 @@ function wireUpload(areaId, inputId, statusId, nameId, handler) {
     area.addEventListener('drop', e => {
         e.preventDefault();
         area.classList.remove('dragover');
-        const file = e.dataTransfer.files[0];
-        if (file) handler(file);
+        void read(e.dataTransfer?.files[0]);
     });
 }
 
 /* ============================ Прайс (Excel) ============================ */
 
-async function handlePrice(file) {
+async function handlePrice(file, current) {
     document.getElementById('priceFileName').textContent = file.name;
     document.getElementById('priceUploadArea').classList.remove('loaded');
     setStatus('priceStatus', '⏳ Чтение файла...', '');
     try {
         const buf = await file.arrayBuffer();
+        if (!current()) return;
         const wb = XLSX.read(buf, { type: 'array' });
         const ws = wb.Sheets[wb.SheetNames[0]];
         if (!ws) throw new Error('в файле нет таблиц');
@@ -93,12 +116,14 @@ async function handlePrice(file) {
             if (!map.has(art)) map.set(art, name); else empty++;
         }
         if (map.size === 0) throw new Error('не найдены столбцы «артикул + наименование»');
+        if (!current()) return;
         state.price = { map, name: file.name, count: map.size };
         document.getElementById('priceUploadArea').classList.add('loaded');
         setStatus('priceStatus',
             `✅ Загружено ${map.size} наименований` + (empty ? ` (пропущено повторов: ${empty})` : ''),
             'success');
     } catch (err) {
+        if (!current()) return;
         state.price = null;
         setStatus('priceStatus', '❌ Ошибка: ' + err.message, 'error');
         console.error(err);
@@ -179,12 +204,13 @@ function labelIdsFromWords(words) {
 
 /* ============================ Лист подбора (PDF) ============================ */
 
-async function handleLp(file) {
+async function handleLp(file, current) {
     document.getElementById('lpFileName').textContent = file.name;
     document.getElementById('lpUploadArea').classList.remove('loaded');
     setStatus('lpStatus', '⏳ Чтение PDF...', '');
     try {
         const buf = await file.arrayBuffer();
+        if (!current()) return;
         const doc = await pdfjsLib.getDocument({ data: buf, useSystemFonts: true }).promise;
         const rowsMap = new Map(); // номер -> {num, article, name}
         let dupCount = 0;
@@ -284,11 +310,13 @@ async function handleLp(file) {
                     }
                 }
             }
+            if (!current()) return;
             setStatus('lpStatus', `⏳ Страница ${p} из ${doc.numPages}`, '');
         }
 
         const rows = [...rowsMap.values()];
         if (rows.length === 0) throw new Error('не найдено ни одного номера отправления — возможно, это не Лист подбора');
+        if (!current()) return;
         state.lp = { rows, name: file.name };
         document.getElementById('lpUploadArea').classList.add('loaded');
         setStatus('lpStatus',
@@ -296,6 +324,7 @@ async function handleLp(file) {
             (dupCount ? ` (повторов: ${dupCount})` : ''),
             'success');
     } catch (err) {
+        if (!current()) return;
         state.lp = null;
         setStatus('lpStatus', '❌ Ошибка: ' + err.message, 'error');
         console.error(err);
@@ -351,7 +380,8 @@ function matchStickerPages(rows, pageOf, pageCount) {
         const key = r.labelId || r.num;
         const unique = !r.labelId || labelOwners.get(r.labelId).size === 1;
         const available = unique ? (pageOf.get(key) || []) : [];
-        const pg = available.find(p => Number.isInteger(p) && p >= 1 && p <= pageCount && !usedPages.has(p)) || null;
+        const exact = [...new Set(available.filter(p => Number.isInteger(p) && p >= 1 && p <= pageCount))];
+        const pg = exact.length === 1 && !usedPages.has(exact[0]) ? exact[0] : null;
         pageIndices.push(pg);
         if (pg === null) missingStickers.push(r.num);
         else usedPages.add(pg);
@@ -364,12 +394,13 @@ function matchStickerPages(rows, pageOf, pageCount) {
     return { pageIndices, missingStickers, extraStickers };
 }
 
-async function handleTicket(file) {
+async function handleTicket(file, current) {
     document.getElementById('ticketFileName').textContent = file.name;
     document.getElementById('ticketUploadArea').classList.remove('loaded');
     setStatus('ticketStatus', '⏳ Чтение PDF...', '');
     try {
         const buf = await file.arrayBuffer();
+        if (!current()) return;
         const doc = await pdfjsLib.getDocument({ data: buf.slice(0) }).promise;
         const pageOf = new Map();
         const pageToNum = new Map(); // страница -> номер этикетки (для сообщений о несовпадении)
@@ -385,8 +416,10 @@ async function handleTicket(file) {
             } else {
                 noNum++;
             }
+            if (!current()) return;
             setStatus('ticketStatus', `⏳ Страница ${p} из ${doc.numPages}`, '');
         }
+        if (!current()) return;
         state.ticket = { buffer: buf, pageOf, pageToNum, name: file.name, pages: doc.numPages };
         document.getElementById('ticketUploadArea').classList.add('loaded');
         setStatus('ticketStatus',
@@ -394,6 +427,7 @@ async function handleTicket(file) {
             (noNum ? ` (без номера: ${noNum})` : ''),
             'success');
     } catch (err) {
+        if (!current()) return;
         state.ticket = null;
         setStatus('ticketStatus', '❌ Ошибка: ' + err.message, 'error');
         console.error(err);
@@ -530,9 +564,12 @@ function buildXlsx(rows) {
 /* ============================ Сборка ============================ */
 
 async function startPack() {
-    if (!(state.price && state.lp && state.ticket)) return;
-    const btn = document.getElementById('startBtn');
-    btn.disabled = true;
+    if (building || pending.size || !(state.price && state.lp && state.ticket)) return;
+    const working = { ...state };
+    const run = revision;
+    building = true;
+    clearResults();
+    updateStartBtn();
     document.getElementById('resultsSection').classList.add('hidden');
     document.getElementById('warningsSection').classList.add('hidden');
     document.getElementById('progressSection').classList.remove('hidden');
@@ -542,9 +579,9 @@ async function startPack() {
         // 1. Обогащаем названия из прайса
         setProgress(5, 'Подстановка наименований из прайса...', '');
         await new Promise(r => setTimeout(r, 30));
-        const rows = state.lp.rows.map((r, idx) => {
+        const rows = working.lp.rows.map((r, idx) => {
             const art = normArt(r.article);
-            const priceName = art ? state.price.map.get(art) : null;
+            const priceName = art ? working.price.map.get(art) : null;
             return {
                 num: r.num,
                 labelId: r.labelId || null,
@@ -566,9 +603,9 @@ async function startPack() {
         // 3. Сопоставление наклеек и отметка найденных старых этикеток
         setProgress(18, 'Сопоставление наклеек с листом...', '');
         await new Promise(r => setTimeout(r, 30));
-        const pageOf = state.ticket.pageOf;
+        const pageOf = working.ticket.pageOf;
         const { pageIndices, missingStickers, extraStickers } =
-            matchStickerPages(rows, pageOf, state.ticket.pages);
+            matchStickerPages(rows, pageOf, working.ticket.pages);
         rows.forEach((row, i) => {
             row.legacySticker = !row.labelId && pageIndices[i] !== null;
         });
@@ -579,35 +616,39 @@ async function startPack() {
         setProgress(55, 'Лист подбора готов', '');
         const extraNums = [];
         for (const p of extraStickers) {
-            extraNums.push(state.ticket.pageToNum.get(p) || ('стр. ' + p));
+            extraNums.push(working.ticket.pageToNum.get(p) || ('стр. ' + p));
         }
 
         // 5. Пересборка PDF (в pdf-lib индексы страниц с нуля)
         setProgress(65, 'Пересборка PDF с наклейками...', '');
-        const src = await PDFLib.PDFDocument.load(state.ticket.buffer, { ignoreEncryption: true });
-        const out = await PDFLib.PDFDocument.create();
         const ordered = pageIndices.filter(p => p != null).map(p => p - 1);
-        const extraIdx = extraStickers.map(p => p - 1);
-        const copied = await out.copyPages(src, [...ordered, ...extraIdx]);
-        copied.forEach(pg => out.addPage(pg));
-        const pdfBytes = await out.save();
-        const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
-        setProgress(100, 'Готово!', `Позиций: ${rows.length} | Наклеек: ${ordered.length}`);
+        let pdfBlob = null;
+        if (!missingStickers.length && !extraStickers.length) {
+            const src = await PDFLib.PDFDocument.load(working.ticket.buffer, { ignoreEncryption: true });
+            const out = await PDFLib.PDFDocument.create();
+            const copied = await out.copyPages(src, ordered);
+            copied.forEach(pg => out.addPage(pg));
+            pdfBlob = new Blob([await out.save()], { type: 'application/pdf' });
+        }
+        if (run !== revision) return;
+        setProgress(100, pdfBlob ? 'Готово!' : 'Лист готов. Этикетки требуют проверки.',
+            `Позиций: ${rows.length} | Наклеек совпало: ${ordered.length}`);
 
         built = { rows, xlsxBlob, pdfBlob, missingStickers, extraStickers, extraNums };
         showResults();
     } catch (err) {
-        console.error(err);
-        setProgress(0, '❌ Ошибка: ' + err.message, '');
+        if (run === revision) setProgress(0, '❌ Ошибка: ' + err.message, '');
+    } finally {
+        building = false;
+        updateStartBtn();
     }
-    btn.disabled = false;
-    updateStartBtn();
 }
 
 /* ============================ Результаты ============================ */
 
 function showResults() {
     const { rows, missingStickers, extraStickers, extraNums } = built;
+    document.getElementById('downloadPdfBtn').disabled = !built.pdfBlob;
     const fromPrice = rows.filter(r => r.fromPrice).length;
 
     document.getElementById('summary').innerHTML = `
@@ -631,10 +672,10 @@ function showResults() {
 
     let warnHtml = '';
     if (missingStickers.length) {
-        warnHtml += `<p><strong>⚠️ Нет наклейки для ${missingStickers.length} отправл.:</strong> ${missingStickers.slice(0, 20).join(', ')}${missingStickers.length > 20 ? ' …' : ''}</p>`;
+        warnHtml += `<p><strong>⚠️ Нет единственной подходящей наклейки для ${missingStickers.length} отправл.:</strong> ${missingStickers.slice(0, 20).map(escapeXml).join(', ')}${missingStickers.length > 20 ? ' …' : ''}</p>`;
     }
     if (extraStickers.length) {
-        warnHtml += `<p><strong>⚠️ ${extraNums.length} наклеек нет в Листе подбора:</strong> ${extraNums.slice(0, 20).join(', ')}${extraNums.length > 20 ? ' …' : ''} — они добавлены в конец PDF.</p>`;
+        warnHtml += `<p><strong>⚠️ ${extraNums.length} наклеек нет в Листе подбора:</strong> ${extraNums.slice(0, 20).map(escapeXml).join(', ')}${extraNums.length > 20 ? ' …' : ''} — PDF этикеток не сформирован. Лист подбора можно скачать отдельно.</p>`;
     }
     if (notInPriceCount()) {
         warnHtml += `<p><strong>💡 ${notInPriceCount()} наимен. нет в прайсе</strong> — взяты из Листа подбора (жёлтая подсветка в Excel и таблице).</p>`;
@@ -660,10 +701,10 @@ function showResults() {
     const diffEl = document.getElementById('labelsDiff');
     let diffHtml = '<h4>🏷️ Проверка этикеток</h4>';
     if (missingStickers.length) {
-        diffHtml += `<p><strong>Не хватает наклеек — отправления из Листа подбора, для которых нет этикетки (${missingStickers.length} шт.):</strong><br><span class="nums">${missingStickers.join(', ')}</span></p>`;
+        diffHtml += `<p><strong>Отправления без единственной подходящей этикетки (${missingStickers.length} шт.):</strong><br><span class="nums">${missingStickers.map(escapeXml).join(', ')}</span></p>`;
     }
     if (extraNums.length) {
-        diffHtml += `<p><strong>Наклеек больше, чем позиций в Листе подбора — эти номера есть среди этикеток, но отсутствуют в листе (${extraNums.length} шт., добавлены в конец PDF):</strong><br><span class="nums">${extraNums.join(', ')}</span></p>`;
+        diffHtml += `<p><strong>Лишние или неоднозначные страницы PDF с этикетками (${extraNums.length} шт.; PDF этикеток не сформирован):</strong><br><span class="nums">${extraNums.map(escapeXml).join(', ')}</span></p>`;
     }
     if (!missingStickers.length && !extraNums.length) {
         diffHtml += '<p><strong>✅ Этикетки совпадают с Листом подбора</strong> — каждой позиции соответствует своя наклейка.</p>';
@@ -691,9 +732,9 @@ function renderPreview() {
         return `
         <tr class="${cls}">
             <td>${i + 1}</td>
-            <td>${r.num}</td>
-            <td>${r.article || '—'}</td>
-            <td class="name-cell">${r.name || '—'}</td>
+            <td>${escapeXml(r.num)}</td>
+            <td>${escapeXml(r.article || '—')}</td>
+            <td class="name-cell">${escapeXml(r.name || '—')}</td>
             <td><span class="badge ${r.fromPrice ? 'ok' : 'warn'}">${r.fromPrice ? 'Из прайса' : 'Из листа'}</span></td>
         </tr>`;
     }).join('') +
@@ -724,7 +765,7 @@ document.getElementById('downloadXlsxBtn').addEventListener('click', () => {
     if (built) download(built.xlsxBlob, 'Лист_подбора.xlsx');
 });
 document.getElementById('downloadPdfBtn').addEventListener('click', () => {
-    if (built) download(built.pdfBlob, 'Наклейки_по_порядку.pdf');
+    if (built?.pdfBlob) download(built.pdfBlob, 'Наклейки_по_порядку.pdf');
 });
 
 wireUpload('priceUploadArea', 'priceFileInput', 'priceStatus', 'priceFileName', handlePrice);

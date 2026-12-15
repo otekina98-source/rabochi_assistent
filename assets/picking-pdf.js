@@ -130,16 +130,30 @@
             y -= headerHeight;
         }
         const embedded = new WeakMap();
+        const repeatedPhotos = new Map();
         async function embed(image, cellWidth) {
             if (!image) return null;
             let entry = embedded.get(image);
             if (!entry) {
                 try {
-                    const png = image.bytes[0] === 137 && image.bytes[1] === 80;
-                    entry = await (png ? pdf.embedPng(image.bytes) : pdf.embedJpg(image.bytes));
+                    const bytes = image.bytes;
+                    const png = bytes[0] === 137 && bytes[1] === 80;
+                    // Sample for an inexpensive key, then verify every byte on
+                    // a hit. Identical images share one PDF resource.
+                    let hash = 2166136261;
+                    const step = Math.max(1, Math.floor(bytes.length / 128));
+                    for (let i = 0; i < bytes.length; i += step) hash = Math.imul(hash ^ bytes[i], 16777619);
+                    const key = bytes.length + ':' + hash;
+                    const candidates = repeatedPhotos.get(key) || [];
+                    const same = candidates.find(c => bytes.every((v,i) => v === c.bytes[i]));
+                    if (same) entry = same.entry;
+                    else {
+                        entry = await (png ? pdf.embedPng(bytes) : pdf.embedJpg(bytes));
+                        candidates.push({ bytes, entry });
+                        repeatedPhotos.set(key, candidates);
+                    }
                     embedded.set(image, entry);
-                } catch (error) {
-                    console.warn('Не удалось вставить изображение в лист подбора.', error);
+                } catch (_) {
                     return null;
                 }
             }
@@ -148,6 +162,8 @@
         }
         newPage();
         for (const [index, row] of model.rows.entries()) {
+            if (index && index % 64 === 0 && typeof document === 'object')
+                await new Promise(resolve => setTimeout(resolve, 0));
             const cells = await Promise.all(model.columns.map(async (_, i) => {
                 const cell = row[i];
                 const data = (cell && typeof cell === 'object') ? cell : { value: cell };
@@ -204,6 +220,7 @@
                     return r.arrayBuffer();
                 }).catch(error => { fontBytes = null; throw error; });
                 const bytes = await render(model, root.PDFLib, root.fontkit, await fontBytes);
+                if (!button.isConnected || button.disabled || button.closest('[hidden], .hidden, [data-work-result-stale]')) return;
                 const link = document.createElement('a');
                 link.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
                 link.download = filename;

@@ -15,27 +15,35 @@ uploadArea.addEventListener('drop', e => {
 });
 pdfInput.addEventListener('change', e => { if (e.target.files[0]) handlePdf(e.target.files[0]); });
 
+let pdfLoadGeneration = 0;
+
 async function handlePdf(file) {
+    const generation = ++pdfLoadGeneration;
+    aktNumbers = [];
     document.getElementById('pdfFileName').textContent = file.name;
     const status = document.getElementById('pdfStatus');
     status.textContent = '⏳ Чтение PDF...';
     status.className = 'status';
     try {
         const buffer = await file.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+        const pdf = await pdfjsLib.getDocument({ data: buffer, isEvalSupported: false }).promise;
         let text = '';
         for (let i = 1; i <= pdf.numPages; i++) {
             const page = await pdf.getPage(i);
             const content = await page.getTextContent();
             text += content.items.map(it => it.str).join(' ') + '\n';
-            status.textContent = ` Страница ${i} из ${pdf.numPages}`;
+            if (generation === pdfLoadGeneration) status.textContent = ` Страница ${i} из ${pdf.numPages}`;
         }
         // Ищем номера заказов (10-13 цифр)
         const matches = text.match(/\b\d{10,13}\b/g) || [];
+        if (generation !== pdfLoadGeneration) return;
         aktNumbers = [...new Set(matches)];
+        if (!aktNumbers.length) throw new Error('В PDF не распознаны номера заказов. Проверьте тип документа и загрузите исходный PDF с текстом, а не скан.');
         status.textContent = `✅ Найдено ${aktNumbers.length} номеров на ${pdf.numPages} стр.`;
         status.className = 'status success';
     } catch (err) {
+        if (generation !== pdfLoadGeneration) return;
+        aktNumbers = [];
         status.textContent = '❌ Ошибка: ' + err.message;
         status.className = 'status error';
     }
@@ -60,20 +68,25 @@ async function startSverka() {
     if (!text) { alert('Введите реестр'); return; }
     if (aktNumbers.length === 0) { alert('Загрузите PDF с актом'); return; }
     reestrNumbers = [...new Set(text.split(/[\n,;\s\t]+/).filter(n => n.trim()))];
+    if (reestrNumbers.some(n => !/^\d{10,13}$/.test(n))) {
+        alert('Вставьте только номера заказов из 1С (10–13 цифр), без заголовков.');
+        return;
+    }
     
     document.getElementById('progressSection').classList.remove('hidden');
     document.getElementById('progressSection').classList.add('processing'); // ← анимация
     document.getElementById('resultsSection').classList.add('hidden');
     document.getElementById('startBtn').disabled = true;
     
-    const all = new Set([...aktNumbers, ...reestrNumbers]);
+    const lSet = new Set(aktNumbers), rSet = new Set(reestrNumbers);
+    const all = new Set([...lSet, ...rSet]);
     const total = all.size;
     let done = 0;
     results = [];
     
     for (const num of all) {
-        const inAkt = aktNumbers.includes(num);
-        const inReestr = reestrNumbers.includes(num);
+        const inAkt = lSet.has(num);
+        const inReestr = rSet.has(num);
         results.push({ number: num, inAkt, inReestr });
         done++;
         const pct = Math.round((done / total) * 100);

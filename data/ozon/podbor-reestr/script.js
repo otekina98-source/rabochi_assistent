@@ -1,4 +1,5 @@
 let podborNumbers = [];
+let ozonPdfGeneration = 0;
 let reestrNumbers = [];
 let results = [];
 
@@ -18,6 +19,10 @@ uploadArea.addEventListener('drop', e => {
 pdfInput.addEventListener('change', e => { if (e.target.files[0]) handlePdf(e.target.files[0]); });
 
 async function handlePdf(file) {
+    const generation = ++ozonPdfGeneration;
+    podborNumbers = [];
+    results = [];
+    document.getElementById('resultsSection').classList.add('hidden');
     document.getElementById('pdfFileName').textContent = file.name;
     const status = document.getElementById('pdfStatus');
     status.textContent = '⏳ Чтение PDF...';
@@ -25,13 +30,14 @@ async function handlePdf(file) {
     
     try {
         const buffer = await file.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+        const pdf = await pdfjsLib.getDocument({ data: buffer, isEvalSupported: false }).promise;
         let text = '';
         
         for (let i = 1; i <= pdf.numPages; i++) {
             const page = await pdf.getPage(i);
             const content = await page.getTextContent();
             text += content.items.map(it => it.str).join(' ') + '\n';
+            if (generation !== ozonPdfGeneration) return;
             status.textContent = `⏳ Страница ${i} из ${pdf.numPages}`;
         }
         
@@ -39,15 +45,18 @@ async function handlePdf(file) {
         // Гибкий паттерн: 5-10 цифр - 3-5 цифр - 1-3 цифры
         const pattern = /\b\d{5,10}-\d{3,5}-\d{1,3}\b/g;
         const matches = text.match(pattern) || [];
+        if (generation !== ozonPdfGeneration) return;
         podborNumbers = [...new Set(matches)];
+        if (!podborNumbers.length) throw new Error('В PDF не найдено номеров отправлений. Проверьте, что загружена выгрузка из ЛК, а не скан.');
         
         status.textContent = `✅ Найдено ${podborNumbers.length} номеров на ${pdf.numPages} стр.`;
         status.className = 'status success';
         
-        // Для отладки
-        console.log('Найдены номера:', podborNumbers.slice(0, 10));
+
         
     } catch (err) {
+        if (generation !== ozonPdfGeneration) return;
+        podborNumbers = [];
         status.textContent = '❌ Ошибка: ' + err.message;
         status.className = 'status error';
         console.error(err);
@@ -55,6 +64,7 @@ async function handlePdf(file) {
 }
 
 async function startSverka() {
+    const pdfGenerationAtStart = ozonPdfGeneration;
     const text = document.getElementById('reestrText').value.trim();
     if (!text) { alert('Введите номера из 1С'); return; }
     if (podborNumbers.length === 0) { alert('Загрузите Лист подбора'); return; }
@@ -63,21 +73,23 @@ async function startSverka() {
     reestrNumbers = [...new Set(
         text.split('\n')
             .map(n => n.trim())
-            .filter(n => n.length > 0)
+            .filter(n => /^\d{1,10}-\d{1,5}-\d{1,3}$/.test(n))
     )];
+    if (!reestrNumbers.length) { alert('В списке 1С нет полных номеров отправлений Ozon.'); return; }
     
     document.getElementById('progressSection').classList.remove('hidden');
     document.getElementById('resultsSection').classList.add('hidden');
     document.getElementById('startBtn').disabled = true;
     
     const all = new Set([...podborNumbers, ...reestrNumbers]);
+    const pdfSet = new Set(podborNumbers), reestrSet = new Set(reestrNumbers);
     const total = all.size;
     let done = 0;
     results = [];
     
     for (const num of all) {
-        const inPodbor = podborNumbers.includes(num);
-        const inReestr = reestrNumbers.includes(num);
+        const inPodbor = pdfSet.has(num);
+        const inReestr = reestrSet.has(num);
         results.push({ number: num, inPodbor, inReestr });
         done++;
         
@@ -90,7 +102,8 @@ async function startSverka() {
         if (done % 10 === 0) await new Promise(r => setTimeout(r, 10));
     }
     
-    showResults();
+    if (pdfGenerationAtStart === ozonPdfGeneration) showResults();
+    else results = [];
     document.getElementById('startBtn').disabled = false;
 }
 

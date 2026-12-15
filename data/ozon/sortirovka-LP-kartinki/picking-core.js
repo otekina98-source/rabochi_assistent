@@ -96,7 +96,21 @@
     }
 
     function planLabels(rows, pages) {
-        const wanted = new Set(rows.map(r => key(r.shkId || r.posting)));
+        const postings = new Map(), owners = new Map();
+        for (const row of rows) {
+            const post = key(row.posting), id = key(row.shkId);
+            if (!postings.has(post)) postings.set(post, new Set());
+            if (id) postings.get(post).add(id);
+        }
+        for (const [post, ids] of postings) {
+            if (ids.size > 1) throw new Error('В отправлении ' + post + ' указаны разные ШК. PDF этикеток не создан.');
+            const id = [...ids][0] || post;
+            if (owners.has(id) && owners.get(id) !== post) {
+                throw new Error('Один ШК указан для разных отправлений: ' + id + '. PDF этикеток не создан.');
+            }
+            owners.set(id, post);
+        }
+        const wanted = new Set(owners.keys());
         const positions = new Map(), extras = [];
         pages.forEach((page, i) => {
             const matches = [...new Set(page)].filter(id => wanted.has(id));
@@ -105,14 +119,13 @@
             list.push(i);
             positions.set(matches[0],list);
         });
-        const seen = new Set(), problems = [];
-        const order = rows.map(r => {
-            const id = key(r.shkId || r.posting), found = positions.get(id) || [];
-            if (found.length !== 1 || seen.has(id)) problems.push(id + (found.length ? ' (повтор)' : ' (нет)'));
-            seen.add(id);
+        const problems = [];
+        const order = [...wanted].map(id => {
+            const found = positions.get(id) || [];
+            if (found.length !== 1) problems.push(id + (found.length ? ' (повтор)' : ' (нет)'));
             return found[0];
         });
-        if (extras.length || problems.length || pages.length !== rows.length)
+        if (extras.length || problems.length || pages.length !== wanted.size)
             throw new Error('Этикетки не полностью совпадают. PDF не создан. ' +
                 (problems.length ? 'Номера: ' + problems.slice(0,12).join(', ') + '. ' : '') +
                 (extras.length ? 'Неоднозначные или лишние страницы: ' + extras.slice(0,20).join(', ') + '.' : ''));
@@ -161,10 +174,17 @@
     }
 
     function prepareRows(rows, price, orders) {
+        const labels = new Map();
+        for (const r of rows) {
+            if (!labels.has(r.posting)) labels.set(r.posting, new Set());
+            if (r.shkId) labels.get(r.posting).add(r.shkId);
+        }
         return rows.map(({bounds,...r}) => {
             const name1c = price.get(key(r.article));
-            return {...r, name1c:name1c || r.name, miss:!name1c, docNum:orders.get(key(r.posting)) || '',
-                legacy:!r.shkId};
+            const batch = labels.get(r.posting);
+            const shkId = batch.size === 1 ? [...batch][0] : r.shkId;
+            return {...r, shkId, name1c:name1c || r.name, miss:!name1c, docNum:orders.get(key(r.posting)) || '',
+                legacy:!shkId};
         }).sort((a,b) => a.name1c.localeCompare(b.name1c,'ru'));
     }
 

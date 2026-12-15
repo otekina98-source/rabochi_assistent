@@ -2,25 +2,43 @@ let lkData = {};
 let reestrData = {};
 let results = [];
 
+let cargoRevision = 0;
+for (const id of ['lkText', 'reestrText']) {
+    document.getElementById(id)?.addEventListener('input', () => {
+        cargoRevision++;
+        results = [];
+        document.getElementById('resultsSection').classList.add('hidden');
+        const notice = document.getElementById('cargoNotice');
+        if (notice) notice.textContent = '';
+    });
+}
+
 function parseData(text) {
-    const lines = text.split('\n');
-    const data = {};
-    for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed) continue;
-        const parts = trimmed.split(/[\t;]+|\s{2,}/);
-        if (parts.length >= 2) {
-            const number = parts[0].trim();
-            const gruzomesta = parseFloat(parts[1].replace(',', '.'));
-            if (number && !isNaN(gruzomesta)) {
-                data[number] = gruzomesta;
-            }
+    const data = Object.create(null);
+    const duplicates = new Set(), conflicts = new Set(), invalid = new Set();
+    for (const line of text.split('\n')) {
+        const [rawNumber, rawCount] = line.trim().split(/[\t;]+|\s{2,}/);
+        const number = rawNumber?.trim();
+        if (!/^\d+$/.test(number || '')) continue; // Excel headings are allowed
+        const qty = (rawCount || '').trim().replace(',', '.');
+        const count = /^\d+(?:\.0+)?$/.test(qty) ? Number(qty) : NaN;
+        if (!Number.isSafeInteger(count)) { invalid.add(number); continue; }
+        if (Object.hasOwn(data, number)) {
+            duplicates.add(number);
+            if (data[number] !== count) conflicts.add(number);
+        } else {
+            data[number] = count;
         }
     }
-    return data;
+    return { data, duplicates, conflicts, invalid };
 }
 
 async function startSverka() {
+    const revision = cargoRevision;
+    const notice = document.getElementById('cargoNotice');
+    document.getElementById('resultsSection').classList.add('hidden');
+    results = [];
+    if (notice) notice.textContent = '';
     const lkText = document.getElementById('lkText').value.trim();
     const reestrText = document.getElementById('reestrText').value.trim();
     if (!lkText) {
@@ -31,8 +49,21 @@ async function startSverka() {
         alert('Вставьте реестр из 1С');
         return;
     }
-    lkData = parseData(lkText);
-    reestrData = parseData(reestrText);
+    const lk = parseData(lkText), reestr = parseData(reestrText);
+    const examples = ids => [...ids].slice(0, 8).join(', ') + (ids.size > 8 ? '…' : '');
+    const problems = [['ЛК', lk], ['1С', reestr]].flatMap(([source, parsed]) => [
+        ...(parsed.conflicts.size ? [source + ': разные значения для одного заказа (' + examples(parsed.conflicts) + ')'] : []),
+        ...(parsed.invalid.size ? [source + ': не указано целое количество грузомест (' + examples(parsed.invalid) + ')'] : [])
+    ]);
+    if (problems.length) {
+        if (notice) notice.textContent = 'Сверка не запущена. Проверьте строки: ' + problems.join('; ') + '.';
+        return;
+    }
+    lkData = lk.data;
+    reestrData = reestr.data;
+    if (notice && (lk.duplicates.size || reestr.duplicates.size)) {
+        notice.textContent = 'Одинаковые повторные строки посчитаны один раз. ЛК: ' + lk.duplicates.size + ', 1С: ' + reestr.duplicates.size + '.';
+    }
     if (Object.keys(lkData).length === 0) {
         alert('Не найдено данных в списке из ЛК. Проверьте формат: номер + табуляция + грузоместа');
         return;
@@ -52,6 +83,7 @@ async function startSverka() {
     results = [];
     
     for (const number of allNumbers) {
+        if (revision !== cargoRevision) break;
         const lkGruz = lkData[number];
         const reestrGruz = reestrData[number];
         let status;
@@ -76,7 +108,11 @@ async function startSverka() {
     }
     
     document.getElementById('progressSection').classList.remove('processing'); // ← убираем анимацию
-    showResults();
+    if (revision === cargoRevision) showResults();
+    else {
+        results = [];
+        document.getElementById('progressSection').classList.add('hidden');
+    }
     document.getElementById('startBtn').disabled = false;
 }
 
@@ -144,6 +180,7 @@ function showResults() {
 }
 
 function exportCSV() {
+    if (!results.length || document.getElementById('resultsSection').classList.contains('hidden')) return;
     const diff = results.filter(r => r.status !== 'match');
     const csv = [
         'Номер;Грузомест в ЛК;Грузомест в 1С;Разница;Статус',

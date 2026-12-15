@@ -1,0 +1,9 @@
+[data-work-result-stale] { display: none !important; }
+.work-result-freshness {
+  padding: .6rem .8rem; margin: .25rem 0 1rem;
+  border: 1px solid var(--b-line, #e1d8eb); border-inline-start: 4px solid #aa5a04;
+  border-radius: .65rem; font-size: .9rem; line-height: 1.4;
+}
+.work-result-freshness[hidden] { display: none !important; }
+.work-table-scroll-hint { margin: 0 0 .45rem; font-size: .86rem; }
+[data-work-table-scroll]:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

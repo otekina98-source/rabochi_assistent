@@ -4,7 +4,7 @@
    Артикулы (SKU) берутся из списка заказов ЛК, названия — из прайса.
    Этикетки подписываются и сортируются по алфавиту по наименованию. */
 
-const PDFJS_WORKER_URL = new URL('../../wildberries/wb-lp-pics/vendor/pdf.worker.min.js', document.currentScript.src).href;
+const PDFJS_WORKER_URL = new URL('../../../vendor/pdfjs-4.10.38/pdf.worker.min.mjs', document.currentScript.src).href;
 const TESSERACT_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 const OCR_LANG = 'eng';
 
@@ -64,8 +64,10 @@ function normalizeSku(value) {
 
 function parseNum(value) {
     if (value === null || value === undefined || value === '') return null;
-    const n = parseFloat(String(value).replace(/\s/g, '').replace(',', '.'));
-    return isNaN(n) ? null : n;
+    const normalized = String(value).trim().replace(',', '.');
+    if (!/^\d+(?:\.0+)?$/.test(normalized)) return null;
+    const n = Number(normalized);
+    return Number.isSafeInteger(n) ? n : null;
 }
 
 function fmtQty(q) {
@@ -316,24 +318,26 @@ function parseReestr(rows) {
     }
 
     const orders = new Map();
+    const blockedQty = new Set();
     const rowCount = new Map(); // сколько строк с этим заказом (для поиска дублей)
     for (let i = hdr + 1; i < rows.length; i++) {
         const r = rows[i] || [];
         const id = normalizeOrderId(r[idCol]);
         if (!id || !/\d/.test(id)) continue;
-        let qty = parseNum(r[qtyCol]);
-        if (qty === null) qty = 1;
+        const qty = parseNum(r[qtyCol]);
         rowCount.set(id, (rowCount.get(id) || 0) + 1);
+        if (qty === null || (orders.has(id) && orders.get(id) !== qty)) blockedQty.add(id);
         if (!orders.has(id)) orders.set(id, qty);
     }
     if (!orders.size) throw new Error('В реестре не найдено ни одного заказа (столбец «Идентификатор МП» пустой).');
 
+    for (const id of blockedQty) orders.set(id, null);
     const dups = [];
     rowCount.forEach((count, id) => { if (count > 1) dups.push(id); });
 
     const qty1 = new Set();
     orders.forEach((q, id) => { if (q === 1) qty1.add(id); });
-    return { orders, qty1, dups };
+    return { orders, qty1, dups, blockedQty };
 }
 
 /* Список заказов из ЛК: «Номер заказа» + «SKU». В одном заказе может быть
@@ -406,21 +410,48 @@ const ZONES = [
 ];
 const zoneHTML = {};
 
+const zoneLoads = new Set();
+function invalidateLabelResults() {
+    document.getElementById('resultSection').classList.add('hidden');
+    document.getElementById('removedPlaque').classList.add('hidden');
+    for (const id of ['downloadPdfBtn', 'downloadLogBtn']) {
+        const link = document.getElementById(id);
+        const previous = link.getAttribute('href');
+        if (previous?.startsWith('blob:')) URL.revokeObjectURL(previous);
+        link.removeAttribute('href');
+    }
+}
+async function loadZone(z, file) {
+    if (!file || processingActive || zoneLoads.has(z.key)) return;
+    zoneLoads.add(z.key);
+    resetZone(z.key, true);
+    try { await z.handler(file); }
+    finally { zoneLoads.delete(z.key); refreshUi(); }
+}
 function setupZones() {
     ZONES.forEach(z => {
         const zone = document.getElementById(z.zone);
         const inp = document.getElementById(z.input);
+        zone.after(inp);
         zoneHTML[z.zone] = zone.innerHTML;
-        zone.addEventListener('click', () => inp.click());
+        zone.setAttribute('role', 'button');
+        zone.setAttribute('tabindex', '0');
+        zone.setAttribute('aria-label', zone.closest('.upload-panel').querySelector('h3').textContent.trim() + ': выбрать файл');
+        zone.addEventListener('click', () => { if (!processingActive && !zoneLoads.has(z.key)) inp.click(); });
+        zone.addEventListener('keydown', e => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            if (!processingActive && !zoneLoads.has(z.key)) inp.click();
+        });
         zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('dragover'); });
         zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
         zone.addEventListener('drop', (e) => {
             e.preventDefault();
             zone.classList.remove('dragover');
-            if (e.dataTransfer.files.length) z.handler(e.dataTransfer.files[0]);
+            if (e.dataTransfer.files.length) void loadZone(z, e.dataTransfer.files[0]);
         });
         inp.addEventListener('change', (e) => {
-            if (e.target.files && e.target.files.length) z.handler(e.target.files[0]);
+            if (e.target.files && e.target.files.length) void loadZone(z, e.target.files[0]);
             inp.value = '';
         });
         document.getElementById(z.reset).addEventListener('click', () => resetZone(z.key));
@@ -442,7 +473,9 @@ function showStats(statsId, chipsHtml) {
     el.classList.remove('hidden');
 }
 
-function resetZone(key) {
+function resetZone(key, internal = false) {
+    if (processingActive || (!internal && zoneLoads.has(key))) return;
+    invalidateLabelResults();
     const z = ZONES.find(x => x.key === key);
     state[key] = null;
     if (key === 'labels') {
@@ -465,15 +498,16 @@ async function handleReestrFile(file) {
     try {
         setZoneBusy(z.zone);
         const wb = await readWorkbook(file);
-        const { orders, qty1, dups } = parseReestr(firstSheetRows(wb));
-        state.reestr = { name: file.name, orders, qty1, dups };
-        const over = orders.size - qty1.size;
+        const { orders, qty1, dups, blockedQty } = parseReestr(firstSheetRows(wb));
+        state.reestr = { name: file.name, orders, qty1, dups, blockedQty };
+        const over = [...orders.values()].filter(q => q > 1).length;
         const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         setZoneLoaded(z.zone, file.name);
         showStats(z.stats,
             `<span class="chip">Всего заказов: <b>${orders.size}</b></span>` +
             `<span class="chip chip-ok">С кол-вом 1: <b>${qty1.size}</b></span>` +
             (over ? `<span class="chip chip-warn">С кол-вом >1: <b>${over}</b></span>` : '') +
+            (blockedQty.size ? `<span class="chip chip-warn">Проверить количество: <b>${blockedQty.size}</b> (не включены в этикетки)</span>` : '') +
             (dups.length ? `<span class="chip chip-warn">⚠️ Есть дубли (${dups.length}): <b>${dups.slice(0, 5).map(esc).join(', ')}${dups.length > 5 ? '…' : ''}</b></span>` : '')
         );
         document.getElementById(z.reset).classList.remove('hidden');
@@ -490,7 +524,7 @@ async function handleLabelsFile(file) {
         // быстрая проверка, что это читаемый PDF
         const buf = new Uint8Array(await file.arrayBuffer());
         pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
-        clientPdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+        clientPdfDoc = await pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise;
         state.labels = { name: file.name, file };
         state.pdfFile = file;
         setZoneLoaded(z.zone, file.name);
@@ -564,13 +598,13 @@ function refreshUi() {
     const exportHint = document.getElementById('exportHint');
     exportBtn.disabled = !dataReady;
     exportHint.textContent = dataReady
-        ? `Заказов: ${state.reestr.orders.size}, товаров: ${state.exportRows.length} — весь товар из заказов, по алфавиту. Жёлтым подсвечены заказы с количеством больше 1.`
+        ? `Заказов: ${state.reestr.orders.size}, товаров: ${state.exportRows.length} — весь товар из заказов, по алфавиту. Количество указано отдельным столбцом в Excel; «Проверить» означает пустое, неверное или противоречивое количество.`
         : 'Нужны: ' + missing.filter(m => m !== 'этикетки').join(', ');
 
     const btn = document.getElementById('btnStartProcess');
     const hint = document.getElementById('startHint');
     if (allLoaded()) {
-        btn.disabled = false;
+        btn.disabled = processingActive || zoneLoads.size > 0;
         hint.textContent = 'Все файлы загружены — можно запускать обработку.';
     } else {
         btn.disabled = true;
@@ -609,27 +643,12 @@ function exportOrdersFile() {
     if (!rows.length) { alert('Сначала загрузите реестр 1С, прайс и список заказов из ЛК.'); return; }
 
     const ws = XLSX.utils.aoa_to_sheet([
-        ['Заказ', 'SKU', 'Название товара'],
-        ...rows.map(r => [r.orderId, r.sku, r.name])
+        ['Заказ', 'SKU', 'Название товара', 'Количество (из реестра)'],
+        ...rows.map(r => [r.orderId, r.sku, r.name, r.qty ?? 'Проверить'])
     ]);
-    ws['!cols'] = [{ wch: 16 }, { wch: 12 }, { wch: 95 }];
+    ws['!cols'] = [{ wch: 16 }, { wch: 12 }, { wch: 95 }, { wch: 26 }];
 
-    // Подсветка номеров заказов с количеством больше 1 (нужна библиотека со стилями)
-    const lib = window.XLSX_STYLED || XLSX;
-    if (window.XLSX_STYLED) {
-        ['A1', 'B1', 'C1'].forEach(a => {
-            if (ws[a]) ws[a].s = { font: { bold: true }, fill: { fgColor: { rgb: 'E6E6FA' } } };
-        });
-        rows.forEach((r, i) => {
-            if (r.qty > 1) {
-                ws['A' + (i + 2)].s = {
-                    fill: { fgColor: { rgb: 'FFEB9C' } },
-                    font: { bold: true, color: { rgb: '9C6500' } }
-                };
-            }
-        });
-    }
-
+    const lib = XLSX;
     const wb = lib.utils.book_new();
     lib.utils.book_append_sheet(wb, ws, 'Заказы и наименования');
     lib.writeFile(wb, 'заказы_и_наименования.xlsx');
@@ -643,7 +662,7 @@ async function initPdfPreview() {
 
     const arrayBuffer = await state.pdfFile.arrayBuffer();
     pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
-    clientPdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    clientPdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer, isEvalSupported: false }).promise;
     const page = await clientPdfDoc.getPage(1);
     state.pageRotation = page.rotate || 0;
 
@@ -826,13 +845,15 @@ function pickDisplayNumber(runs) {
 }
 
 function decideByReestrIds(ids) {
+    const unsafe = ids.find(id => state.reestr.blockedQty?.has(id));
+    if (unsafe) return { action: 'remove', reason: 'количество пустое, неверное или различается в реестре', display: unsafe };
     const qty1 = ids.filter(id => state.reestr.qty1.has(id));
     if (qty1.length === 1) return { action: 'keep', orderId: qty1[0] };
     if (qty1.length > 1) {
         return { action: 'remove', reason: 'неоднозначно — несколько заказов с кол-вом 1: ' + qty1.join(', '), display: qty1[0] };
     }
     const qty = Math.max(...ids.map(id => state.reestr.orders.get(id)));
-    return { action: 'remove', reason: `кол-во ${fmtQty(qty)} (больше 1)`, display: ids[0] };
+    return { action: 'remove', reason: `кол-во ${fmtQty(qty)} (не равно 1)`, display: ids[0] };
 }
 
 /* Решение по тексту страницы этикетки.
@@ -921,9 +942,11 @@ function setProgress(done, total, note) {
 
 // ===== Главная обработка =====
 async function startProcessing() {
-    if (!allLoaded()) return;
+    if (!allLoaded() || processingActive || zoneLoads.size) return;
     processingActive = true;
+    refreshUi();
 
+    invalidateLabelResults();
     const progressSection = document.getElementById('progressSection');
     progressSection.classList.remove('hidden');
     progressSection.classList.add('processing');
@@ -948,7 +971,7 @@ async function startProcessing() {
         const font = await pdfDoc.embedFont(fontBytes);
 
         pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
-        const pdfjs = await pdfjsLib.getDocument({ data: pdfBytes.slice() }).promise;
+        const pdfjs = await pdfjsLib.getDocument({ data: pdfBytes.slice(), isEvalSupported: false }).promise;
         const totalPages = pdfjs.numPages;
         const rotations = new Array(totalPages).fill(0);
         const texts = new Array(totalPages).fill('');
@@ -1078,11 +1101,13 @@ async function startProcessing() {
         setProgress(totalPages, totalPages, 'Готово!');
         progressSection.classList.remove('processing');
         processingActive = false;
+        refreshUi();
         document.getElementById('removedPlaque').scrollIntoView({ behavior: 'smooth', block: 'center' });
 
     } catch (err) {
         console.error(err);
         processingActive = false;
+        refreshUi();
         progressSection.classList.remove('processing');
         progressSection.classList.add('hidden');
         alert('Ошибка обработки: ' + err.message);
@@ -1094,14 +1119,14 @@ function renderRemovedPlaque(results, counts) {
     const groups = new Map();
     results.forEach((r) => {
         if (!r || r.status !== 'REMOVED') return;
-        const reason = r.reason.startsWith('кол-во') ? 'кол-во больше 1' : r.reason;
+        const reason = r.reason.startsWith('кол-во') ? 'кол-во не равно 1' : r.reason;
         if (!groups.has(reason)) groups.set(reason, { count: 0, numbers: new Map() });
         const g = groups.get(reason);
         g.count++;
         if (r.orderId) g.numbers.set(r.orderId, (g.numbers.get(r.orderId) || 0) + 1);
     });
 
-    const order = ['кол-во больше 1', 'нет в реестре', 'номер не распознан'];
+    const order = ['кол-во не равно 1', 'нет в реестре', 'номер не распознан'];
     const keys = [...groups.keys()].sort((a, b) => {
         const ia = order.indexOf(a), ib = order.indexOf(b);
         return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
