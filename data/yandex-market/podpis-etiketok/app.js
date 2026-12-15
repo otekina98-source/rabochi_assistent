@@ -5,7 +5,8 @@
    Этикетки подписываются и сортируются по алфавиту по наименованию. */
 
 const PDFJS_WORKER_URL = new URL('../../../vendor/pdfjs-4.10.38/pdf.worker.min.mjs', document.currentScript.src).href;
-const TESSERACT_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const OCR_ROOT = new URL('../../../vendor/tesseract-5.1.1/', document.baseURI);
+const TESSERACT_URL = new URL('tesseract.min.js', OCR_ROOT).href;
 const OCR_LANG = 'eng';
 
 const state = {
@@ -739,53 +740,22 @@ function redrawTextPreview() {
 }
 
 // ===== Шрифт и fontkit =====
-function b64ToBytes(b64) {
-    const bin = atob(b64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return bytes;
-}
-
 function looksLikeTtf(bytes) {
     return bytes && bytes.length > 50000 &&
         bytes[0] === 0x00 && bytes[1] === 0x01 && bytes[2] === 0x00 && bytes[3] === 0x00;
 }
 
 async function loadFontBytes() {
-    // жирное начертание (лучше видно при мелком размере) — сначала встроенное, затем файлы/CDN
-    if (window.DEJAVU_BOLD_FONT_B64) {
-        try {
-            const b = b64ToBytes(window.DEJAVU_BOLD_FONT_B64);
-            if (looksLikeTtf(b)) { state.fontSource = 'font-data-bold.js'; return b; }
-        } catch (e) { /* идём дальше */ }
+    try {
+        const response = await fetch('DejaVuSans.ttf');
+        if (!response.ok) return null;
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        if (!looksLikeTtf(bytes)) return null;
+        state.fontSource = 'DejaVuSans.ttf';
+        return bytes;
+    } catch (e) {
+        return null;
     }
-    if (window.DEJAVU_FONT_B64) {
-        try {
-            const b = b64ToBytes(window.DEJAVU_FONT_B64);
-            if (looksLikeTtf(b)) { state.fontSource = 'font-data.js'; return b; }
-        } catch (e) { /* идём дальше */ }
-    }
-    /* Жирное начертание — при мелком размере (5) читается заметно лучше;
-       если жирного нет, откатываемся к обычному DejaVuSans. */
-    const urls = [
-        'DejaVuSans-Bold.ttf',
-        'fonts/DejaVuSans-Bold.ttf',
-        'https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/DejaVuSans-Bold.ttf',
-        'DejaVuSans.ttf',
-        'fonts/DejaVuSans.ttf',
-        'https://cdn.jsdelivr.net/gh/dejavu-fonts/dejavu@master/ttf/DejaVuSans.ttf',
-        'https://raw.githubusercontent.com/dejavu-fonts/dejavu/master/ttf/DejaVuSans.ttf'
-    ];
-    for (const url of urls) {
-        try {
-            const res = await fetch(url);
-            if (res.ok) {
-                const bytes = new Uint8Array(await res.arrayBuffer());
-                if (looksLikeTtf(bytes)) { state.fontSource = url; return bytes; }
-            }
-        } catch (e) { /* пробуем следующий */ }
-    }
-    return null;
 }
 
 async function setupPreviewFont(bytes) {
@@ -807,13 +777,7 @@ async function getFontkit() {
         s.onerror = () => resolve();
         document.head.appendChild(s);
     });
-    if (window.fontkit) return window.fontkit;
-    try {
-        const mod = await import('https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.2/+esm');
-        return mod.default || mod;
-    } catch (e) {
-        return null;
-    }
+    return window.fontkit || null;
 }
 
 // ===== Сопоставление номера заказа на этикетке с реестром =====
@@ -885,7 +849,12 @@ async function createOcrPool(size) {
     if (!window.Tesseract) await loadScript(TESSERACT_URL);
     const workers = [];
     for (let i = 0; i < size; i++) {
-        const w = await Tesseract.createWorker(OCR_LANG);
+        const w = await Tesseract.createWorker(OCR_LANG, Tesseract.OEM.LSTM_ONLY, {
+            workerPath: new URL('worker.min.js', OCR_ROOT).href,
+            corePath: new URL('tesseract-core-lstm.wasm.js', OCR_ROOT).href,
+            langPath: OCR_ROOT.href,
+            workerBlobURL: false
+        });
         try { await w.setParameters({ tessedit_char_whitelist: '0123456789' }); } catch (e) { /* необязательно */ }
         workers.push(w);
     }
@@ -962,7 +931,7 @@ async function startProcessing() {
         const fontBytes = state.fontBytes || await loadFontBytes();
         const fontkitLib = await getFontkit();
         if (!fontBytes || !fontkitLib) {
-            alert('Не удалось загрузить шрифт/fontkit. Убедитесь, что font-data.js и fontkit.local.js находятся в папке программы.');
+            alert('Не удалось загрузить шрифт/fontkit. Убедитесь, что DejaVuSans.ttf и fontkit.local.js находятся в папке программы.');
             processingActive = false;
             progressSection.classList.add('hidden');
             return;
@@ -1215,7 +1184,6 @@ document.addEventListener('DOMContentLoaded', () => {
     await getFontkit();
     if (!state.fontBytes || !window.fontkit) {
         console.warn('Шрифт или fontkit не загрузились:', {
-            fontData: !!window.DEJAVU_FONT_B64,
             font: !!state.fontBytes,
             fontkit: !!window.fontkit
         });

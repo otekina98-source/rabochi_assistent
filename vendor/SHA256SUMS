@@ -4,3 +4,14 @@ a3258d1091fdbea245688154888d8c862cd9578eaf6e0ea8afb9436e8f229b28  vendor/pdfjs-c
 cc015130aa8521e7f088f88898eba949ccdcbfb38df0bd129b44b7273c3a6f41  vendor/xlsx-0.20.3.full.min.js
 44ec6f011027ee77791386b66c14876a5fc29e20bf0433c07c6726fff7212b72  vendor/pdfjs-4.10.38/pdf.min.mjs
 bd88805178a26c729db8c0107a5b630cb900ec070f4d8c7529a3e45530afd41d  vendor/pdfjs-4.10.38/pdf.worker.min.mjs
+0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f  vendor/pdf-lib.min.js
+acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e  vendor/jszip.min.js
+a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9  vendor/tesseract-5.1.1/LICENSE-eng-traineddata
+c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08  vendor/tesseract-5.1.1/LICENSE-tesseract-core
+b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1  vendor/tesseract-5.1.1/LICENSE-tesseract-js.md
+45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91  vendor/tesseract-5.1.1/eng.traineddata.gz
+8f04aa0cc81e7bde33f80e92fa01a7a665f0b4884d098acf5de9c7104a11dfaa  vendor/tesseract-5.1.1/tesseract-core-lstm.wasm.js
+a8e29918d098b2b06e1012bdaeffb4aec0445c5d5654709023e0bd1f442a80e8  vendor/tesseract-5.1.1/tesseract.min.js
+cdf963ced7d25a0f98901a547647b4d6e2dbe0197fd78c87a059a87b0e542fe2  vendor/tesseract-5.1.1/tesseract.min.js.LICENSE.txt
+aca1229639fc9907d86f96e825955a2b7c5716d17f3bc3acd71f9c7ab66181fc  vendor/tesseract-5.1.1/worker.min.js
+45f54171aeaa1d10c0c1a66f374b7bba1f02472b1487fbe892eec04f840002ac  vendor/tesseract-5.1.1/worker.min.js.LICENSE.txt
