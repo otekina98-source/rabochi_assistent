@@ -72,8 +72,38 @@ body.ra-winter-on {
   to { transform: translate3d(var(--flake-drift), calc(100dvh + 3rem), 0) rotate(150deg); }
 }
 @keyframes ra-winter-twinkle {
-  from { opacity: .28; }
-  to { opacity: .58; }
+  from { opacity: .19; }
+  to { opacity: .70; }
+}
+/* Small illustrations follow the bottom border of the home banner. */
+.ra-winter-village { display: none; }
+body.ra-winter-on .header:has(.ra-winter-village) {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: 48px;
+}
+body.ra-winter-on .header:has(.ra-winter-village) > :is(h1, .subtitle) {
+  position: relative;
+  z-index: 1;
+}
+body.ra-winter-on .ra-winter-village {
+  display: block;
+  position: absolute;
+  inset: auto 0 0;
+  height: 82px;
+  pointer-events: none;
+}
+.ra-winter-drift { position: absolute; inset: auto 0 0; width: 100%; height: 36px; }
+.ra-winter-village-edge {
+  position: absolute;
+  bottom: 1px;
+  width: min(29%, 240px);
+}
+.ra-winter-village-left { left: clamp(4px, 2.8vw, 40px); }
+.ra-winter-village-right { right: clamp(4px, 2.8vw, 40px); }
+@media (max-width: 640px) {
+  .ra-winter-drift { height: 22px; }
+  body.ra-winter-on .header:has(.ra-winter-village) { padding-bottom: 39px; }
 }
 @media (max-width: 640px) {
   .ra-winter-flake:nth-of-type(even) { display: none; }
@@ -84,5 +114,5 @@ body.ra-winter-on {
 }
 @media print {
   body.ra-winter-on { background-image: none !important; }
-  .ra-winter-scene, .ra-winter-crown, .ra-winter-controls { display: none !important; }
+  .ra-winter-scene, .ra-winter-crown, .ra-winter-controls, .ra-winter-village { display: none !important; }
 }

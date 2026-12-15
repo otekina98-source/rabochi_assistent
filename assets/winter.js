@@ -20,7 +20,7 @@
       cx: x, cy: y, r: radius, fill: color, stroke: color,
       'stroke-width': 2.8, 'vector-effect': 'non-scaling-stroke' });
     lamp.style.setProperty('--light-delay', -(random(n, 1) * 8).toFixed(2) + 's');
-    lamp.style.setProperty('--light-speed', (4 + random(n, 2) * 4).toFixed(2) + 's');
+    lamp.style.setProperty('--light-speed', (2.5 + random(n, 2) * 2.3).toFixed(2) + 's');
     wire.append(lamp);
   }
   function makeCrown() {
