@@ -4,15 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Сортировка ЛП с картинками — Ozon</title>
-    <link rel="stylesheet" href="https://misha-spec.github.io/sistema_bystrogo_scheta_po_trakhtenbergu/data/ozon/lp-pics/styles.css">
-    <link rel="stylesheet" href="layout.css">
+    <link rel="stylesheet" href="../../wildberries/wb-lp-pics/styles.css">
+    <link rel="stylesheet" href="layout.css?v=2">
+    <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("ra-theme")||"light")}catch(e){}</script>
     <script src="../../wildberries/wb-lp-pics/vendor/xlsx.full.min.js"></script>
     <script src="../../wildberries/wb-lp-pics/vendor/jszip.min.js"></script>
     <script src="../../wildberries/wb-lp-pics/vendor/pdf.min.js"></script>
     <script src="../../wildberries/wb-lp-pics/vendor/pdf-lib.min.js"></script>
-    <style>
-        #warningsSection, #warningsBox { display: none !important; }
-    </style>
     <link rel="stylesheet" href="../../../brand/ozon.css">
 </head>
 <body>
@@ -31,7 +29,7 @@
                 </div>
                 <div class="panel-body">
                     <div class="upload-area" id="docxUploadArea">
-                        <p class="area-desc">Загрузите <strong>Лист сборки из ЛК Ozon</strong> (assembly_list.pdf) —<br>фото возьмём прямо из PDF в идеальном качестве</p>
+                        <p class="area-desc">Загрузите <strong>Лист сборки из ЛК Ozon</strong> (assembly_list.pdf) —<br>фото возьмём из колонки «Фото»</p>
                         <input type="file" id="docxFileInput" accept=".pdf" style="display:none">
                         <button class="upload-btn" onclick="document.getElementById('docxFileInput').click()">⬆️ Выбрать PDF</button>
                         <p class="hint">или перетащите файл сюда</p>
@@ -89,7 +87,7 @@
                 </div>
             </div>
         </div>
-        <button class="start-btn" onclick="startBuild()" id="startBtn" disabled>📦 СОБРАТЬ ЛИСТ ПОДОБРА (EXCEL)</button>
+        <button class="start-btn" id="startBtn" disabled>📦 СОБРАТЬ ЛИСТ ПОДОБРА</button>
         <div id="progressSection" class="progress-section hidden">
             <div class="progress-stats">
                 <span id="progressText">Обработка...</span>
@@ -113,25 +111,18 @@
             <div class="table-wrapper">
                 <table>
                     <thead>
-                        <tr><th>№ документа</th><th>№ отправления</th><th>Наименование ЛК</th><th>Наименование 1С</th><th>Артикул</th><th>Стикер</th><th>Фото</th></tr>
+                        <tr><th>№ документа</th><th>№ отправления</th><th>Наименование ЛК</th><th>Наименование 1С</th><th>Артикул</th><th>Номер ШК</th><th>Фото</th></tr>
                     </thead>
                     <tbody id="resultsBody"></tbody>
                 </table>
             </div>
-            <button class="export-btn hidden" id="showAllBtn" onclick="showAllRows()">Показать все строки</button>
+            <button class="export-btn hidden" id="showAllBtn">Показать все строки</button>
         </div>
     </div>
-    <script src="https://misha-spec.github.io/sistema_bystrogo_scheta_po_trakhtenbergu/data/ozon/lp-pics/script.js?v=4"></script>
-<script src="ozon-ii-patch.js"></script>
-<script src="ozon-excel-shk-patch.js?v=2"></script>
-<script src="ozon-final-matching.js"></script>
-
     <script src="../../yandex-market/podpis-etiketok/fontkit.local.js?v=2"></script>
     <script src="../../../assets/picking-pdf.js?v=1"></script>
-    <script>
-        PickingPDF.mirror('downloadPickingPdfBtn', 'downloadBtn');
-        PickingPDF.bind('downloadPickingPdfBtn', () =>
-            PickingPDF.ozonImages(built.rows, listData?.rows, shkData?.pageToNum?.values()));
-    </script>
+    <script src="picking-core.js?v=1"></script>
+    <script src="picking-xlsx.js?v=1"></script>
+    <script src="picking-page.js?v=1"></script>
 </body>
 </html>
