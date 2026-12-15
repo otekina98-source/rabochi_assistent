@@ -18,3 +18,14 @@ body { background: #faf8ff; }
 #summary { display: block; padding-block: 10px; }
 .warning-box p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .download-row { flex-wrap: wrap; }
+
+/* Until all four files are ready, keep a clearly disabled Ozon-blue button. */
+#startBtn:disabled {
+    background: var(--b-soft);
+    color: var(--b-text);
+    opacity: 1;
+    cursor: not-allowed;
+}
+#startBtn:enabled:hover {
+    box-shadow: 0 6px 20px rgba(0, 71, 204, .24);
+}
