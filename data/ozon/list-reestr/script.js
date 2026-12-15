@@ -48,6 +48,7 @@ async function copyOrderNumber(number, row) {
 
 
 let listNumbers = [];
+let ozonPdfGeneration = 0;
 let reestrNumbers = [];
 let results = [];
 
@@ -86,6 +87,10 @@ pdfInput.addEventListener('change', e => {
 
 
 async function handlePdf(file) {
+    const generation = ++ozonPdfGeneration;
+    listNumbers = [];
+    results = [];
+    document.getElementById('resultsSection').classList.add('hidden');
     document.getElementById('pdfFileName').textContent = file.name;
 
     const status = document.getElementById('pdfStatus');
@@ -97,7 +102,7 @@ async function handlePdf(file) {
         const buffer = await file.arrayBuffer();
 
         const pdf = await pdfjsLib
-            .getDocument({ data: buffer })
+            .getDocument({ data: buffer, isEvalSupported: false })
             .promise;
 
         let text = '';
@@ -111,8 +116,8 @@ async function handlePdf(file) {
                 .map(it => it.str)
                 .join(' ') + '\n';
 
-            status.textContent =
-                `⏳ Страница ${i} из ${pdf.numPages}`;
+            if (generation !== ozonPdfGeneration) return;
+            status.textContent = `⏳ Страница ${i} из ${pdf.numPages}`;
         }
 
 
@@ -139,8 +144,9 @@ async function handlePdf(file) {
             text.match(pattern) || [];
 
 
-        listNumbers =
-            [...new Set(matches)];
+        if (generation !== ozonPdfGeneration) return;
+        listNumbers = [...new Set(matches)];
+        if (!listNumbers.length) throw new Error('В PDF не найдено номеров отправлений. Проверьте, что загружена выгрузка из ЛК, а не скан.');
 
 
         status.textContent =
@@ -150,13 +156,11 @@ async function handlePdf(file) {
             'status success';
 
 
-        // Для отладки
-        console.log(
-            'Найдены номера:',
-            listNumbers.slice(0, 10)
-        );
+
 
     } catch (err) {
+        if (generation !== ozonPdfGeneration) return;
+        listNumbers = [];
 
         status.textContent =
             '❌ Ошибка: ' + err.message;
@@ -171,6 +175,7 @@ async function handlePdf(file) {
 
 
 async function startSverka() {
+    const pdfGenerationAtStart = ozonPdfGeneration;
 
     const text =
         document
@@ -186,7 +191,7 @@ async function startSverka() {
 
 
     if (listNumbers.length === 0) {
-        alert('Загрузите Лист отгрузки');
+        alert('Загрузите читаемый PDF: Лист отгрузки');
         return;
     }
 
@@ -200,10 +205,11 @@ async function startSverka() {
             text
                 .split('\n')
                 .map(n => n.trim())
-                .filter(n => n.length > 0)
+                .filter(n => /^\d{1,10}-\d{1,5}-\d{1,3}$/.test(n))
 
         )
     ];
+    if (!reestrNumbers.length) { alert('В списке 1С нет полных номеров отправлений Ozon.'); return; }
 
 
     document
@@ -231,6 +237,7 @@ async function startSverka() {
         ]);
 
 
+    const pdfSet = new Set(listNumbers), reestrSet = new Set(reestrNumbers);
     const total = all.size;
 
     let done = 0;
@@ -242,10 +249,10 @@ async function startSverka() {
     for (const num of all) {
 
         const inList =
-            listNumbers.includes(num);
+            pdfSet.has(num);
 
         const inReestr =
-            reestrNumbers.includes(num);
+            reestrSet.has(num);
 
 
         results.push({
@@ -293,7 +300,8 @@ async function startSverka() {
     }
 
 
-    showResults();
+    if (pdfGenerationAtStart === ozonPdfGeneration) showResults();
+    else results = [];
 
 
     document

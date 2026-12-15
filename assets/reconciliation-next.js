@@ -103,7 +103,8 @@
         if (!didRun || expected!==version || resultsArea?.classList.contains('hidden')) return;
         // A failed read can leave an earlier built result on some pages.
         // Never offer new bulk-copy buttons while an input shows an error.
-        if (document.querySelector('.status.error') || [...document.querySelectorAll('.status')].some(s =>
+        const unsafe = window.WorkResultSafety?.inputsBlocked;
+        if (unsafe ? unsafe() : document.querySelector('.status.error') || [...document.querySelectorAll('.status')].some(s =>
             /^\s*(?:⏳|Страница\s+\d|Чтение)/iu.test(s.textContent))) return;
         if (mode==='yandex-cancel' && !document.getElementById('list1')?.value.trim() &&
             !document.getElementById('list2')?.value.trim()) return;
