@@ -184,15 +184,15 @@ body::after {
 /* Neutral rows keep the platform accent in the heading, not on every link. */
 .store-items { min-width: 0; margin-top: 12px; }
 .store-items ul { list-style: none; padding: 0; margin: 0; }
-.store-items li:not(:last-child) { margin-bottom: 5px; }
+.store-items li:not(:last-child) { margin-bottom: 8px; }
 .store-items a {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 48px;
+  min-height: 64px;
   text-decoration: none;
   overflow-wrap: anywhere;
-  padding: 7px 10px;
+  padding: 10px 12px;
   border: 1px solid #ece8ef;
   border-radius: 10px;
   color: var(--ink);
@@ -203,8 +203,8 @@ body::after {
   border-color: var(--c-dark);
   background: var(--c-soft);
 }
-.tool-title { font-weight: 700; font-size: .99rem; line-height: 1.26; }
-.tool-description { color: #56545b; font-size: .81rem; line-height: 1.28; margin-top: 2px; }
+.tool-title { font-weight: 700; font-size: 1.06rem; line-height: 1.26; }
+.tool-description { color: #56545b; font-size: .875rem; line-height: 1.28; margin-top: 2px; }
 .store-group { border-top: 1px solid #ece8ef; margin-top: 11px; padding-top: 9px; }
 .store-group h4 { margin: 0 0 6px; font-size: .95rem; line-height: 1.3; }
 

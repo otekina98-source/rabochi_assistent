@@ -11,6 +11,7 @@
     <script src="../../wildberries/wb-lp-pics/vendor/jszip.min.js"></script>
     <script src="../../wildberries/wb-lp-pics/vendor/xlsx.full.min.js"></script>
     <link rel="stylesheet" href="../../../brand/ozon.css">
+    <link rel="stylesheet" href="../../../assets/picking-layout.css?v=1">
 </head>
 <body>
     <div class="container">
@@ -75,6 +76,7 @@
             </div>
         </div>
 
+        <p class="picking-ready" role="status" data-start="startBtn" data-inputs="lpStatus|лист подбора;ticketStatus|этикетки;priceStatus|прайс 1С">Готово 0 из 3. Осталось загрузить: лист подбора, этикетки, прайс 1С.</p>
         <button class="start-btn" onclick="startPack()" id="startBtn" disabled>📦 СОБРАТЬ ФАЙЛЫ</button>
 
         <div id="progressSection" class="progress-section hidden">
@@ -93,10 +95,20 @@
         <div id="resultsSection" class="results-section hidden">
             <h3>📊 Результат</h3>
             <div class="summary" id="summary"></div>
-            <div class="download-row">
-                <button class="export-btn primary" id="downloadXlsxBtn">📥 Скачать Лист подбора (Excel)</button>
-                <button class="export-btn primary" id="downloadPickingPdfBtn" type="button">📄 Скачать Лист подбора (PDF)</button>
-                <button class="export-btn primary" id="downloadPdfBtn">📥 Скачать Наклейки (PDF)</button>
+            <div class="download-row picking-downloads">
+                <div class="picking-download-group" role="group" aria-label="Лист подбора">
+                    <h4>Лист подбора</h4>
+                    <div class="picking-download-group__actions">
+                        <button class="export-btn primary" id="downloadXlsxBtn" aria-label="Скачать лист подбора в Excel">Excel</button>
+                        <button class="export-btn primary" id="downloadPickingPdfBtn" type="button" aria-label="Скачать лист подбора в PDF">PDF</button>
+                    </div>
+                </div>
+                <div class="picking-download-group" role="group" aria-label="Этикетки по порядку">
+                    <h4>Этикетки по порядку</h4>
+                    <div class="picking-download-group__actions">
+                        <button class="export-btn primary" id="downloadPdfBtn" aria-label="Скачать этикетки по порядку в PDF">PDF</button>
+                    </div>
+                </div>
             </div>
             <h4 class="preview-title">Предпросмотр листа (порядок = порядок наклеек)</h4>
             <div class="table-wrapper">
@@ -118,5 +130,6 @@
     <script src="../../../assets/picking-pdf.js?v=1"></script>
     <script src="script.js?v=pdf1"></script>
 
+    <script src="../../../assets/picking-readiness.js?v=1"></script>
 </body>
 </html>
