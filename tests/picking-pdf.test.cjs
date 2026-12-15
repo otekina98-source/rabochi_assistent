@@ -43,3 +43,35 @@ test('PDF supports all rows, Cyrillic and overflow beyond one A4 page', async ()
     assert.equal(Math.round(output.getPage(0).getWidth()), 595);
     await assert.rejects(pdf.render(pdf.yandex([]), PDFLib, fontkit, font), /нет строк/);
 });
+
+test('all five picking PDFs number original rows once, across page breaks', async () => {
+    const rows = Array.from({ length: 125 }, (_, i) => ({
+        docNum: 'DOC' + i, orderId: 'ORDER' + i, num: 'TASK' + i,
+        posting: 'POSTING' + i, name: i === 0 ? 'Очень длинное название '.repeat(450) : 'Товар',
+        name1c: 'Товар 1С', sku: '00123', article: '00456'
+    }));
+    const models = [
+        pdf.wildberries(rows, true), pdf.wildberries(rows, false), pdf.ozonImages(rows),
+        pdf.ozonStickers(rows, /^ii\d{8,16}$/i), pdf.yandex(rows)
+    ];
+    for (const [i, model] of models.entries()) {
+        const pages = [];
+        const stub = {
+            registerFontkit() {}, setTitle() {},
+            embedFont: async () => ({ widthOfTextAtSize: s => s.length * 5 }),
+            addPage([width]) {
+                const page = { width, firstColumn: [], drawRectangle() {},
+                    drawText(s, { x }) { if (x === 35) this.firstColumn.push(s); } };
+                pages.push(page);
+                return page;
+            },
+            getPages: () => pages, save() {}
+        };
+        await pdf.render(model, { PDFDocument: { create: () => stub }, rgb() {} }, null, null);
+        assert.ok(pages.length > 1);
+        assert.ok(pages.every(p => p.firstColumn[0] === '№'));
+        assert.deepEqual(pages.flatMap(p => p.firstColumn.slice(1)),
+            rows.map((_, n) => String(n + 1)));
+        assert.equal(Math.round(pages[0].width), i < 3 ? 842 : 595);
+    }
+});
