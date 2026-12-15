@@ -77,28 +77,6 @@ body::after {
   font-size: 1.1em;
 }
 
-/* ===== Поиск ===== */
-.search-box {
-  margin-bottom: 36px;
-}
-
-#searchInput {
-  width: 100%;
-  padding: 18px 25px;
-  font-size: 1.05em;
-  border: 2px solid #E4D5EE;
-  border-radius: 16px;
-  outline: none;
-  background: white;
-  box-shadow: 0 2px 8px rgba(155, 89, 182, 0.06);
-  transition: all 0.3s;
-}
-
-#searchInput:focus {
-  border-color: var(--lilac);
-  box-shadow: 0 0 0 4px rgba(155, 89, 182, 0.15);
-}
-
 /* ===== Сетка: строго в одну линию (4 колонки) ===== */
 .stores-grid {
   display: grid;
@@ -190,11 +168,6 @@ body::after {
   transform: translateY(-5px);
   border-color: var(--c);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
-}
-
-/* Карточки результатов поиска не нужно растягивать на 450px */
-.store-card:not(.instructions):not(.yandex):not(.wildberries):not(.ozon) {
-  min-height: 0;
 }
 
 /* ===== Список сверок внутри плашки ===== */
