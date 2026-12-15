@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="../../../brand/yandex.css">
     <link rel="stylesheet" href="../../../assets/file-help.css?v=1">
+    <link rel="stylesheet" href="../../../assets/reconciliation-next.css?v=1">
 </head>
 <body>
     <div class="container">
@@ -112,6 +113,15 @@
         </div>
 
         <div id="resultsSection" class="results-section hidden">
+        <section class="reconciliation-next" data-reconciliation-next="boxes" aria-label="Что делать дальше" hidden>
+            <h3>Что делать дальше</h3>
+            <p class="reconciliation-next__note"></p>
+            <ul class="reconciliation-next__groups"></ul>
+            <p class="reconciliation-next__feedback" role="status"></p>
+            <textarea class="reconciliation-next__manual" readonly hidden aria-label="Номера для копирования вручную"></textarea>
+            <button type="button" class="reconciliation-next__reset">Начать новую сверку</button>
+        </section>
+
             <h3>📊 Расхождения по грузоместам</h3>
             <div class="summary" id="summary"></div>
             <div class="table-wrapper">
@@ -134,5 +144,6 @@
     </div>
 
     <script src="script.js"></script>
+    <script src="../../../assets/reconciliation-next.js?v=1"></script>
 </body>
 </html>
