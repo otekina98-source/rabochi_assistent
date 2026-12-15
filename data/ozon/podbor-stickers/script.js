@@ -1,9 +1,9 @@
 /* Лист подбора и наклейки — ОЗОН
    Вход:  Прайс (Excel) + Лист подбора (PDF) + Наклейки (PDF)
-   Выход: Лист подбора (Excel, по алфавиту) + Наклейки (PDF в том же порядке) */
+   Выход: Лист подбора (Excel или PDF, по алфавиту) + Наклейки (PDF в том же порядке) */
 
 pdfjsLib.GlobalWorkerOptions.workerSrc =
-    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    '../../wildberries/wb-lp-pics/vendor/pdf.worker.min.js';
 
 /* ============================ Состояние ============================ */
 
@@ -717,6 +717,8 @@ function download(blob, filename) {
 }
 
 /* ============================ Инициализация ============================ */
+
+PickingPDF.bind('downloadPickingPdfBtn', () => PickingPDF.ozonStickers(built.rows, LABEL_ID_RE));
 
 document.getElementById('downloadXlsxBtn').addEventListener('click', () => {
     if (built) download(built.xlsxBlob, 'Лист_подбора.xlsx');

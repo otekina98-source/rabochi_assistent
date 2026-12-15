@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Подпись этикеток — Рабочий Ассистент</title>
-    <link rel="stylesheet" href="styles.css?v=2">
+    <link rel="stylesheet" href="styles.css?v=3">
     <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("ra-theme")||"light")}catch(e){}</script>
     <link rel="stylesheet" href="../../../brand/yandex.css">
 </head>
@@ -87,7 +87,8 @@
 
         <!-- ===== Кнопка выгрузки «Заказы и наименования» ===== -->
         <div class="export-row">
-            <button class="export-btn start-btn" id="exportListBtn" type="button" disabled>📥 Скачать файл «Заказы и наименования»</button>
+            <button class="export-btn start-btn" id="exportListBtn" type="button" disabled>📥 Скачать «Заказы и наименования» (Excel)</button>
+            <button class="export-btn start-btn" id="downloadPickingPdfBtn" type="button" disabled>📄 Скачать «Заказы и наименования» (PDF)</button>
             <span class="hint" id="exportHint">Нужны: реестр 1С, прайс и список заказов из ЛК</span>
         </div>
 
@@ -168,7 +169,8 @@
         }
     </script>
     <script src="../../wildberries/wb-lp-pics/vendor/pdf-lib.min.js"></script>
-    <script src="app.js?v=7"></script>
+    <script src="../../../assets/picking-pdf.js?v=1"></script>
+    <script src="app.js?v=8"></script>
 
 </body>
 </html>
