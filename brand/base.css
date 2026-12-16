@@ -160,12 +160,38 @@ body {
 
 /* Шапка сверки — цветной баннер */
 .sverka-header {
+  position: relative;
+  isolation: isolate;
   background: linear-gradient(135deg, var(--b-main) 0%, var(--b-dark) 100%);
   color: var(--b-ink);
   padding: 24px 30px;
   border-radius: 22px;
   margin-bottom: 26px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+/* Векторный рисунок каждой площадки только в шапке; не занимает место. */
+.sverka-header::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: min(43%, 300px);
+  border-radius: inherit;
+  background: var(--b-header-art, none) right 12px center / contain no-repeat;
+  opacity: .29;
+  pointer-events: none;
+  mask-image: linear-gradient(to right, transparent, #000 29%);
+}
+@media (max-width: 640px) {
+  .sverka-header::after {
+    width: min(47%, 184px);
+    opacity: .14;
+  }
+}
+@media print, (forced-colors: active) {
+  .sverka-header::after { display: none; }
 }
 .sverka-header h2 {
   border-left: 0;

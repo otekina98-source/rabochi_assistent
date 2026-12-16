@@ -2,6 +2,7 @@
 
 /* Wildberries — пурпурный */
 :root {
+  --b-header-art: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20284%20124%22%3E%3Cg%20fill=%22none%22%20stroke=%22%23fff%22%20stroke-width=%222.3%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20x=%2241%22%20y=%2212%22%20width=%22222%22%20height=%22100%22%20rx=%228%22/%3E%3Cpath%20d=%22M42%2062h220M114%2013v98M190%2013v98%22/%3E%3Crect%20x=%2253%22%20y=%2231%22%20width=%2231%22%20height=%2228%22%20rx=%223%22/%3E%3Cpath%20d=%22M64%2032v7h9v-7m-17%2019h8%22/%3E%3Crect%20x=%22132%22%20y=%2224%22%20width=%2236%22%20height=%2235%22%20rx=%223%22/%3E%3Cpath%20d=%22M145%2025v8h9v-8m-17%2025h10%22/%3E%3Crect%20x=%22207%22%20y=%2233%22%20width=%2242%22%20height=%2226%22%20rx=%223%22/%3E%3Cpath%20d=%22M223%2034v7h9v-7m-20%2013h8%22/%3E%3Crect%20x=%2276%22%20y=%2279%22%20width=%2225%22%20height=%2230%22%20rx=%223%22/%3E%3Cpath%20d=%22M85%2080v8h7v-8%22/%3E%3Crect%20x=%22148%22%20y=%2284%22%20width=%2230%22%20height=%2225%22%20rx=%223%22/%3E%3Cpath%20d=%22M158%2085v7h9v-7%22/%3E%3Crect%20x=%22205%22%20y=%2275%22%20width=%2229%22%20height=%2234%22%20rx=%223%22/%3E%3Cpath%20d=%22M214%2076v8h8v-8m-12%2026h8%22/%3E%3C/g%3E%3C/svg%3E");
   --b-main: #CB11AB;
   --b-dark: #A30D8A;
   --b-soft: #FBE6F7;

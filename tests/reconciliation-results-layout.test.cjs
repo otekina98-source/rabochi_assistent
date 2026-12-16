@@ -17,6 +17,6 @@ test('discrepancies come before the optional next-step panel in each reconciliat
         assert.ok(result >= 0 && result < html.indexOf('data-reconciliation-next='), route);
         assert.match(html, /<details class="reconciliation-next"[^>]* hidden>\s*<summary>Что делать дальше<\/summary>/, route);
         assert.doesNotMatch(html, /<details class="reconciliation-next"[^>]*\bopen\b/, route);
-        assert.match(html, /-reconcile\.css\?v=3"/, route);
+        assert.match(html, /-reconcile\.css\?v=4"/, route);
     }
 });
