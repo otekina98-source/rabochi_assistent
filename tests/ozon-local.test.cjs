@@ -53,3 +53,28 @@ test('Ozon photo tool has no external script or stylesheet references', () => {
     assert.doesNotMatch(html,/<(?:script|link)\b[^>]+(?:src|href)\s*=\s*["'](?:https?:)?\/\//i);
     for(const name of ['picking-core.js','picking-page.js','picking-xlsx.js']) assert.ok(html.includes(name));
 });
+
+test('Ozon photo recognizes complete 9/10-digit postings near the left margin from 1C', () => {
+    const item = (str,x,y) => ({str,transform:[1,0,0,1,x,y],width:str.length*4});
+    for (const prefix of ['1','01']) {
+        const id = prefix + '23456789-1001-1';
+        const rows = flags.assemblyRows([item(id,40,640),item('00125',411,640),item('1',490,640)]);
+        const order = flags.ordersMap([[['Телефон 1','Номер документа'],[id,'ГФ-00012']]]);
+        const [result] = flags.prepareRows(rows,new Map(),order);
+        assert.equal(result.posting,id);
+        assert.equal(result.docNum,'ГФ-00012');
+    }
+});
+
+test('serial fused to 8-digit posting still works; two exact variants require review', () => {
+    const it = {str:'0123456789-1001-1',transform:[1,0,0,1,39,640],width:80};
+    const rows = flags.assemblyRows([it]);
+    const short = '23456789-1001-1';
+    const orders = new Map([[short,'ГФ-00001']]);
+    assert.equal(flags.prepareRows(rows,new Map(),orders)[0].docNum,'ГФ-00001');
+    orders.set(it.str,'ГФ-00002');
+    const [result] = flags.prepareRows(rows,new Map(),orders);
+    assert.equal(result.posting,it.str);
+    assert.equal(result.docNum,'');
+    assert.equal(result.ambiguousDoc,true);
+});
