@@ -144,7 +144,7 @@
                 for(const row of rows) {
                     // One posting may contain several positions. Keep distinct rows;
                     // retain the earlier behavior for completely identical repeats.
-                    const id=JSON.stringify([row.posting,row.article,row.name,row.qty,row.shkId]);
+                    const id=JSON.stringify([row.posting,row.fullPosting,row.article,row.name,row.qty,row.shkId]);
                     const previous=seen.get(id);
                     if (previous) {
                         duplicates.add(row.posting);
@@ -243,7 +243,9 @@
             const missingDoc=rows.filter(r=>!r.docNum).length, missingPhoto=rows.filter(r=>!r.photo).length;
             const missingName=rows.filter(r=>r.miss).length;
             $('summary').textContent='Строк: ' + rows.length + ' · Фото: ' + (rows.length-missingPhoto) + ' · Этикеток: ' + labelsCount;
-            if(missingDoc) warn('Без номера документа 1С: ' + missingDoc + ' (проверьте файл заказов).');
+            const ambiguousDoc=rows.filter(r=>r.ambiguousDoc).length;
+            if(ambiguousDoc) warn('Для ' + ambiguousDoc + ' поз. в 1С есть и полный, и сокращённый вариант отправления. Номера документов не подставлены.');
+            if(missingDoc>ambiguousDoc) warn('Без номера документа 1С: ' + (missingDoc-ambiguousDoc) + ' (проверьте файл заказов).');
             if(missingName) warn('Нет наименования 1С: ' + missingName + ' (взято название из листа сборки).');
             if(missingPhoto) warn('Фото в листе сборки не найдено для ' + missingPhoto + ' строк.');
             render();

@@ -41,7 +41,13 @@
             // The serial number can run into an eight-digit ID near the left edge.
             return glued && (w.x < 50 || !POST.test(w.text)) ? glued[2] : POST.test(w.text) ? w.text : '';
         };
-        const anchors = ws.map(w => ({...w, posting: postAt(w)})).filter(w => w.posting).sort(byPosition);
+        const anchors = ws.map(w => {
+            const posting = postAt(w);
+            // At the left edge a 9–10 digit posting may resemble a serial
+            // concatenated with an eight-digit posting. Keep both until 1C is read.
+            const fullPosting = posting && posting !== w.text && POST.test(w.text) ? w.text : '';
+            return {...w, posting, fullPosting};
+        }).filter(w => w.posting).sort(byPosition);
         return anchors.map((a, i) => {
             const hi = i ? (anchors[i-1].y + a.y) / 2 : Math.min(a.y + 42, header ? header.y - 5 : Infinity);
             const lo = anchors[i+1] ? (anchors[i+1].y + a.y) / 2 : -Infinity;
@@ -56,7 +62,7 @@
                 [...l.text.replace(/[іı]/gi,'i').matchAll(/(?:^|\s)(ii\s*(?:\d\s*){7,15}\d)(?!\d)/gi)]
                     .map(m => key(m[1])).filter(id => II.test(id))));
             if (ids.size > 1) throw new Error('В строке ' + a.posting + ' несколько номеров ii.');
-            return {posting:a.posting, name, article:closest(395,480,/^[\p{L}\p{N}_.\/-]+$/u),
+            return {posting:a.posting, ...(a.fullPosting && {fullPosting:a.fullPosting}), name, article:closest(395,480,/^[\p{L}\p{N}_.\/-]+$/u),
                 qty:closest(480,535,/^[1-9]\d{0,3}$/), shkId:[...ids][0] || '',
                 photo:null, bounds:{ hi,lo,y:a.y,left:header ? header.x - 12 : 122,right:201 }};
         });
@@ -174,16 +180,21 @@
     }
 
     function prepareRows(rows, price, orders) {
+        const resolved = rows.map(({fullPosting,...r}) => {
+            if (!fullPosting || !orders.has(key(fullPosting))) return r;
+            // Do not guess a 1C document if both variants exist in the same file.
+            return {...r, posting:fullPosting, ...(orders.has(key(r.posting)) && {ambiguousDoc:true})};
+        });
         const labels = new Map();
-        for (const r of rows) {
+        for (const r of resolved) {
             if (!labels.has(r.posting)) labels.set(r.posting, new Set());
             if (r.shkId) labels.get(r.posting).add(r.shkId);
         }
-        return rows.map(({bounds,...r}) => {
+        return resolved.map(({bounds,...r}) => {
             const name1c = price.get(key(r.article));
             const batch = labels.get(r.posting);
             const shkId = batch.size === 1 ? [...batch][0] : r.shkId;
-            return {...r, shkId, name1c:name1c || r.name, miss:!name1c, docNum:orders.get(key(r.posting)) || '',
+            return {...r, shkId, name1c:name1c || r.name, miss:!name1c, docNum:r.ambiguousDoc ? '' : orders.get(key(r.posting)) || '',
                 legacy:!shkId};
         }).sort((a,b) => a.name1c.localeCompare(b.name1c,'ru'));
     }
