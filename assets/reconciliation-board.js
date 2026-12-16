@@ -14,8 +14,12 @@
         }
         return count ? count + ' ' + plural(count, ['расхождение', 'расхождения', 'расхождений']) : 'Всё сошлось';
     }
+    function numberFromCell(cell) {
+        const control = cell.querySelector('[data-order-number], .order-copy');
+        return (control?.dataset.orderNumber ?? control?.textContent ?? cell.textContent).trim();
+    }
     if (typeof module === 'object' && module.exports) {
-        module.exports = { verdict };
+        module.exports = { verdict, numberFromCell };
         return;
     }
     const helper = document.querySelector('[data-reconciliation-next]');
@@ -144,7 +148,7 @@
         const rows = nodes();
         if (!rows.length) return;
         for (const row of rows) {
-            const number = (chips ? row : row.cells[column]).textContent.trim();
+            const number = chips ? row.textContent.trim() : numberFromCell(row.cells[column]);
             if (!number) continue;
             const item = el('li', 'ra-compare-focus__row');
             item.classList.toggle('is-checked', checked.has(row));
@@ -174,6 +178,10 @@
         }
         if (!fragment.childNodes.length) return;
         list.replaceChildren(fragment);
+        copyVersion++;
+        status.textContent = '';
+        fallback.value = '';
+        fallback.hidden = true;
         subtitle.textContent = label.textContent + ' · нажми на номер, чтобы скопировать';
         manualHint.hidden = !review || review.hidden;
         dialog.showModal();
@@ -181,6 +189,7 @@
     });
     exit.addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => {
+        if (dialog.open) return;
         copyVersion++;
         list.replaceChildren();
         status.textContent = '';
