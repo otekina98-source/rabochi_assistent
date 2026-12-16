@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Сверка грузомест · Яндекс Маркет</title>
     <link rel="stylesheet" href="styles.css">
-    <link rel="stylesheet" href="../../../assets/shared-css/yandex-reconcile.css?v=2">
+    <link rel="stylesheet" href="../../../assets/shared-css/yandex-reconcile.css?v=3">
     <link rel="stylesheet" href="../../../assets/winter.css?v=3">
     <script defer src="../../../assets/winter.js?v=3"></script>
 </head>
@@ -131,14 +131,16 @@
             </div>
 <button class="export-btn" onclick="copyDiffNumbers()" style="margin-right: 10px;">📋 Копировать номера</button>
             <button class="export-btn" onclick="exportCSV()">📥 Скачать CSV</button>
-        <section class="reconciliation-next" data-reconciliation-next="boxes" aria-label="Что делать дальше" hidden>
-            <h3>Что делать дальше</h3>
-            <p class="reconciliation-next__note"></p>
-            <ul class="reconciliation-next__groups"></ul>
-            <p class="reconciliation-next__feedback" role="status"></p>
-            <textarea class="reconciliation-next__manual" readonly hidden aria-label="Номера для копирования вручную"></textarea>
-            <button type="button" class="reconciliation-next__reset">Начать новую сверку</button>
-        </section>
+        <details class="reconciliation-next" data-reconciliation-next="boxes" aria-label="Что делать дальше" hidden>
+            <summary>Что делать дальше</summary>
+            <div class="reconciliation-next__content">
+                <p class="reconciliation-next__note"></p>
+                <ul class="reconciliation-next__groups"></ul>
+                <p class="reconciliation-next__feedback" role="status"></p>
+                <textarea class="reconciliation-next__manual" readonly hidden aria-label="Номера для копирования вручную"></textarea>
+                <button type="button" class="reconciliation-next__reset">Начать новую сверку</button>
+            </div>
+        </details>
         </div>
     </div>
 
