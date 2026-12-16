@@ -109,7 +109,7 @@ textarea:focus { outline: none; border-color: #8E4EC6; }
 
 @media (max-width: 1200px) { .sverka-layout { grid-template-columns: 1fr; } .container { padding: 20px 15px; } }
 </style>
-    <link rel="stylesheet" href="../../../assets/shared-css/yandex-reconcile.css?v=1">
+    <link rel="stylesheet" href="../../../assets/shared-css/yandex-reconcile.css?v=2">
     <link rel="stylesheet" href="../../../assets/winter.css?v=3">
     <script defer src="../../../assets/winter.js?v=3"></script>
 </head>
@@ -181,13 +181,16 @@ textarea:focus { outline: none; border-color: #8E4EC6; }
   </div>
 
   <!-- Результат -->
-  <div class="panel result-panel">
+  <div class="panel result-panel reconciliation-result">
     <div class="panel-header">
       <h3>📊 Результат — номера, которые нужно отменить в 1С</h3>
       <span class="counter" id="counter">0 совпадений</span>
     </div>
     <div class="panel-body">
 
+      <div class="result-list" id="result">
+        <div class="empty">Вставьте списки и нажмите «Найти совпадения»</div>
+      </div>
         <section class="reconciliation-next" data-reconciliation-next="yandex-cancel" aria-label="Что делать дальше" hidden>
             <h3>Что делать дальше</h3>
             <p class="reconciliation-next__note"></p>
@@ -196,9 +199,6 @@ textarea:focus { outline: none; border-color: #8E4EC6; }
             <textarea class="reconciliation-next__manual" readonly hidden aria-label="Номера для копирования вручную"></textarea>
             <button type="button" class="reconciliation-next__reset">Начать новую сверку</button>
         </section>
-      <div class="result-list" id="result">
-        <div class="empty">Вставьте списки и нажмите «Найти совпадения»</div>
-      </div>
     </div>
   </div>
 </div>

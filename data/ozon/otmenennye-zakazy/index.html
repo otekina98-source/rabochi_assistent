@@ -11,7 +11,7 @@
 
 
     <script src="../../../vendor/xlsx-0.20.3.full.min.js"></script>
-    <link rel="stylesheet" href="../../../assets/shared-css/ozon-reconcile.css?v=1">
+    <link rel="stylesheet" href="../../../assets/shared-css/ozon-reconcile.css?v=2">
     <link rel="stylesheet" href="../../../assets/winter.css?v=3">
     <script defer src="../../../assets/winter.js?v=3"></script>
 </head>
@@ -312,16 +312,8 @@
 
     <div
         id="resultsSection"
-        class="results-section hidden"
+        class="results-section reconciliation-result hidden"
     >
-        <section class="reconciliation-next" data-reconciliation-next="ozon-cancel" aria-label="Что делать дальше" hidden>
-            <h3>Что делать дальше</h3>
-            <p class="reconciliation-next__note"></p>
-            <ul class="reconciliation-next__groups"></ul>
-            <p class="reconciliation-next__feedback" role="status"></p>
-            <textarea class="reconciliation-next__manual" readonly hidden aria-label="Номера для копирования вручную"></textarea>
-            <button type="button" class="reconciliation-next__reset">Начать новую сверку</button>
-        </section>
 
 
         <h3>
@@ -399,6 +391,14 @@
             </button>
 
         </div>
+        <section class="reconciliation-next" data-reconciliation-next="ozon-cancel" aria-label="Что делать дальше" hidden>
+            <h3>Что делать дальше</h3>
+            <p class="reconciliation-next__note"></p>
+            <ul class="reconciliation-next__groups"></ul>
+            <p class="reconciliation-next__feedback" role="status"></p>
+            <textarea class="reconciliation-next__manual" readonly hidden aria-label="Номера для копирования вручную"></textarea>
+            <button type="button" class="reconciliation-next__reset">Начать новую сверку</button>
+        </section>
 
     </div>
 
