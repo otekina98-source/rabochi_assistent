@@ -72,3 +72,45 @@ test('Ozon photo: multiple products keep their rows but get one matching label p
     assert.deepEqual(core.planLabels(rows,[[unrelated],[label]]),[1,0]);
     assert.throws(()=>core.planLabels(rows,[[unrelated],[label],[label]]), /не полностью совпадают/);
 });
+
+test('Ozon no-photo: mixed batch matches complete numbers and preserves all 859 pages', () => {
+    const { matchStickerPages, stickerNumberFromPage } = pageFunctions(
+        'podbor-stickers', '/* ============================ Инициализация', '{ matchStickerPages, stickerNumberFromPage }'
+    );
+    const rows = Array.from({length: 859}, (_, i) => ({
+        num: String(10000000 + i) + '-0010-1', labelId: 'ii' + String(100000000 + i),
+    }));
+    const legacyRows = new Set([13,316,857]);
+    const pages = new Map(rows.map((r,i) => {
+        if (!legacyRows.has(i)) return [r.labelId,[i+1]];
+        const [head,...tail] = r.num.split('-');
+        const items = [head.slice(0,4), head.slice(4), '-' + tail.join('-')].map((str,j) =>
+            ({str, transform:[0,12,-12,0,20+j*15,20-j*40], width:25, height:12}));
+        const id = stickerNumberFromPage({items});
+        assert.equal(id,r.num);
+        return [id,[i+1]];
+    }));
+    const result = matchStickerPages([...rows].reverse(),pages,859);
+    assert.deepEqual(jsArray(result.pageIndices), rows.map((_,i)=>859-i));
+    assert.deepEqual(Array.from(result.legacyMatches).sort((a,b)=>a-b), [14,317,858]);
+    assert.deepEqual(jsArray(result.missingStickers), []);
+    assert.deepEqual(jsArray(result.extraStickers), []);
+});
+
+test('Ozon no-photo: no suffix guesses or fallback over duplicates/shared barcodes', () => {
+    const { matchStickerPages } = pageFunctions('podbor-stickers',
+        '/* ============================ Инициализация', '{ matchStickerPages }');
+    const r = {num: confirmed,labelId:'ii123456789'};
+    for (const pages of [
+        new Map([['10000009-1001-1',[1]]]),
+        new Map([[confirmed,[1,2]]]),
+        new Map([[r.labelId,[1,2]], [confirmed,[3]]]),
+    ]) {
+        assert.deepEqual(jsArray(matchStickerPages([r],pages,3).pageIndices),[null]);
+    }
+    const both = matchStickerPages([r],new Map([[r.labelId,[1]], [confirmed,[2]]]),2);
+    assert.deepEqual(jsArray(both.pageIndices),[1]);
+    assert.deepEqual(jsArray(both.extraStickers),[2]);
+    assert.deepEqual(jsArray(matchStickerPages([r,{...r,num:unrelated}],
+        new Map([[confirmed,[1]],[unrelated,[2]]]),2).pageIndices),[null,null]);
+});

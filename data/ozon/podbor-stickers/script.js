@@ -376,12 +376,20 @@ function matchStickerPages(rows, pageOf, pageCount) {
         if (!labelOwners.has(r.labelId)) labelOwners.set(r.labelId, new Set());
         labelOwners.get(r.labelId).add(r.num);
     }
+    const legacyMatches = new Set();
+    const availablePages = id => [...new Set((pageOf.get(id) || [])
+        .filter(p => Number.isInteger(p) && p >= 1 && p <= pageCount))];
     for (const r of rows) {
-        const key = r.labelId || r.num;
         const unique = !r.labelId || labelOwners.get(r.labelId).size === 1;
-        const available = unique ? (pageOf.get(key) || []) : [];
-        const exact = [...new Set(available.filter(p => Number.isInteger(p) && p >= 1 && p <= pageCount))];
+        const primary = unique ? availablePages(r.labelId || r.num) : [];
+        // Mixed Ozon batches may print the full posting number instead of the
+        // ii identifier listed in the assembly sheet. Never match by suffix,
+        // and never use this fallback to conceal duplicate ii pages/owners.
+        const legacy = unique && r.labelId && !primary.length && NUM_RE.test(r.num)
+            ? availablePages(r.num) : [];
+        const exact = legacy.length ? legacy : primary;
         const pg = exact.length === 1 && !usedPages.has(exact[0]) ? exact[0] : null;
+        if (pg !== null && legacy.length) legacyMatches.add(pg);
         pageIndices.push(pg);
         if (pg === null) missingStickers.push(r.num);
         else usedPages.add(pg);
@@ -391,7 +399,7 @@ function matchStickerPages(rows, pageOf, pageCount) {
     if (pageIndices.filter(p => p !== null).length !== usedPages.size) {
         throw new Error('Ошибка проверки: одна страница наклейки назначена повторно');
     }
-    return { pageIndices, missingStickers, extraStickers };
+    return { pageIndices, missingStickers, extraStickers, legacyMatches };
 }
 
 async function handleTicket(file, current) {
@@ -604,10 +612,12 @@ async function startPack() {
         setProgress(18, 'Сопоставление наклеек с листом...', '');
         await new Promise(r => setTimeout(r, 30));
         const pageOf = working.ticket.pageOf;
-        const { pageIndices, missingStickers, extraStickers } =
+        const { pageIndices, missingStickers, extraStickers, legacyMatches } =
             matchStickerPages(rows, pageOf, working.ticket.pages);
         rows.forEach((row, i) => {
-            row.legacySticker = !row.labelId && pageIndices[i] !== null;
+            const page = pageIndices[i];
+            if (legacyMatches.has(page)) row.labelId = null;
+            row.legacySticker = !row.labelId && page !== null;
         });
 
         // 4. Excel
@@ -616,7 +626,8 @@ async function startPack() {
         setProgress(55, 'Лист подбора готов', '');
         const extraNums = [];
         for (const p of extraStickers) {
-            extraNums.push(working.ticket.pageToNum.get(p) || ('стр. ' + p));
+            const num = working.ticket.pageToNum.get(p);
+            extraNums.push('стр. ' + p + (num ? ' — ' + num : ''));
         }
 
         // 5. Пересборка PDF (в pdf-lib индексы страниц с нуля)
@@ -675,7 +686,7 @@ function showResults() {
         warnHtml += `<p><strong>⚠️ Нет единственной подходящей наклейки для ${missingStickers.length} отправл.:</strong> ${missingStickers.slice(0, 20).map(escapeXml).join(', ')}${missingStickers.length > 20 ? ' …' : ''}</p>`;
     }
     if (extraStickers.length) {
-        warnHtml += `<p><strong>⚠️ ${extraNums.length} наклеек нет в Листе подбора:</strong> ${extraNums.slice(0, 20).map(escapeXml).join(', ')}${extraNums.length > 20 ? ' …' : ''} — PDF этикеток не сформирован. Лист подбора можно скачать отдельно.</p>`;
+        warnHtml += `<p><strong>⚠️ ${extraNums.length} страниц PDF не сопоставились:</strong> ${extraNums.slice(0, 20).map(escapeXml).join(', ')}${extraNums.length > 20 ? ' …' : ''} — PDF этикеток не сформирован. Лист подбора можно скачать отдельно.</p>`;
     }
     if (notInPriceCount()) {
         warnHtml += `<p><strong>💡 ${notInPriceCount()} наимен. нет в прайсе</strong> — взяты из Листа подбора (жёлтая подсветка в Excel и таблице).</p>`;
