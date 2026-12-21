@@ -114,3 +114,19 @@ test('Ozon no-photo: no suffix guesses or fallback over duplicates/shared barcod
     assert.deepEqual(jsArray(matchStickerPages([r,{...r,num:unrelated}],
         new Map([[confirmed,[1]],[unrelated,[2]]]),2).pageIndices),[null,null]);
 });
+
+test('Ozon photo: exact legacy label applies across product rows; duplicates and near misses stay blocked', () => {
+    const core=require('../data/ozon/sortirovka-LP-kartinki/picking-core.js');
+    const a='ii123456789', b='ii987654321';
+    const rows=[{posting:confirmed,shkId:a},{posting:confirmed,shkId:a},{posting:unrelated,shkId:b}];
+    const plan=core.inspectLabels(rows,[[b],[confirmed]]);
+    assert.equal(plan.error,'');
+    assert.deepEqual(plan.order,[1,0]);
+    assert.deepEqual([...plan.legacy],[confirmed]);
+    assert.deepEqual(core.inspectLabels(rows,[[b],[confirmed],[confirmed]]).legacy.size,0);
+    assert.throws(()=>core.planLabels(rows,[[b],['10000009-1001-1']]),/не полностью/);
+    assert.throws(()=>core.planLabels(rows,[[b],[a],[confirmed]]),/лишние/);
+    assert.throws(()=>core.planLabels(rows,[[b,confirmed]]),/Неоднозначные/);
+    assert.deepEqual([...core.inspectLabels(rows,[[confirmed]]).legacy],[confirmed]);
+    assert.throws(()=>core.planLabels(rows,[[confirmed]]),/не полностью/);
+});

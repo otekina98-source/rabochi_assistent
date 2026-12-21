@@ -746,11 +746,12 @@ function renderPreview() {
             <td>${escapeXml(r.num)}</td>
             <td>${escapeXml(r.article || '—')}</td>
             <td class="name-cell">${escapeXml(r.name || '—')}</td>
+            <td>${escapeXml(r.labelId || r.num)}</td>
             <td><span class="badge ${r.fromPrice ? 'ok' : 'warn'}">${r.fromPrice ? 'Из прайса' : 'Из листа'}</span></td>
         </tr>`;
     }).join('') +
     (limit < rows.length
-        ? `<tr><td colspan="5" style="text-align:center; color:#86868b;">… и ещё ${rows.length - limit} строк</td></tr>`
+        ? `<tr><td colspan="6" style="text-align:center; color:#86868b;">… и ещё ${rows.length - limit} строк</td></tr>`
         : '');
 }
 

@@ -225,11 +225,25 @@
             const unsafe = [...conflicting].filter(([, ids]) => ids.size > 1).map(([id]) => id);
             if (unsafe.length) throw new Error('У одного отправления указаны разные ШК. Проверьте лист сборки: ' +
                 unsafe.slice(0, 10).join(', ') + '.');
+            let plan, planError;
+            try {
+                plan=OzonPicking.inspectLabels(rows,files.shk.pages);
+                for (const row of rows) {
+                    if (plan.legacy.has(row.posting)) {
+                        row.shkId='';
+                        row.legacy=true;
+                    }
+                }
+            } catch(error) {
+                planError=error;
+            }
             progress(38,'Формируем лист подбора Excel…');
             const xlsx=await buildOzonXlsx(rows,JSZip);
             let labels=null, labelsCount=0;
             try {
-                const order=OzonPicking.planLabels(rows,files.shk.pages);
+                if (planError) throw planError;
+                if (plan.error) throw new Error(plan.error);
+                const order=plan.order;
                 progress(75,'Переставляем страницы этикеток…');
                 const source=await PDFLib.PDFDocument.load(files.shk.buffer);
                 const labelPdf=await PDFLib.PDFDocument.create();

@@ -101,7 +101,7 @@
         return [...old];
     }
 
-    function planLabels(rows, pages) {
+    function inspectLabels(rows, pages) {
         const postings = new Map(), owners = new Map();
         for (const row of rows) {
             const post = key(row.posting), id = key(row.shkId);
@@ -116,26 +116,43 @@
             }
             owners.set(id, post);
         }
-        const wanted = new Set(owners.keys());
+        const pageIds = pages.map(page => [...new Set(page)]);
+        const allIds = new Set(pageIds.flat());
+        const wanted = new Map(), legacy = new Set();
+        for (const [id, post] of owners) {
+            // A legacy label prints the full posting number instead of the ii
+            // identifier. Never fall back if an ii page is actually present.
+            const actual = id !== post && !allIds.has(id) && POST.test(post) && allIds.has(post)
+                ? post : id;
+            wanted.set(actual, post);
+        }
         const positions = new Map(), extras = [];
-        pages.forEach((page, i) => {
-            const matches = [...new Set(page)].filter(id => wanted.has(id));
+        pageIds.forEach((page, i) => {
+            const matches = page.filter(id => wanted.has(id));
             if (matches.length !== 1) { extras.push(i+1); return; }
             const list = positions.get(matches[0]) || [];
             list.push(i);
             positions.set(matches[0],list);
         });
         const problems = [];
-        const order = [...wanted].map(id => {
+        const order = [...wanted].map(([id, post]) => {
             const found = positions.get(id) || [];
             if (found.length !== 1) problems.push(id + (found.length ? ' (повтор)' : ' (нет)'));
+            else if (id === post) legacy.add(post);
             return found[0];
         });
-        if (extras.length || problems.length || pages.length !== wanted.size)
-            throw new Error('Этикетки не полностью совпадают. PDF не создан. ' +
+        const error = extras.length || problems.length || pages.length !== wanted.size
+            ? 'Этикетки не полностью совпадают. PDF не создан. ' +
                 (problems.length ? 'Номера: ' + problems.slice(0,12).join(', ') + '. ' : '') +
-                (extras.length ? 'Неоднозначные или лишние страницы: ' + extras.slice(0,20).join(', ') + '.' : ''));
-        return order;
+                (extras.length ? 'Неоднозначные или лишние страницы: ' + extras.slice(0,20).join(', ') + '.' : '')
+            : '';
+        return { order, legacy, error };
+    }
+
+    function planLabels(rows, pages) {
+        const plan = inspectLabels(rows, pages);
+        if (plan.error) throw new Error(plan.error);
+        return plan.order;
     }
 
     function priceMap(grids) {
@@ -199,7 +216,7 @@
         }).sort((a,b) => a.name1c.localeCompare(b.name1c,'ru'));
     }
 
-    const api={assemblyRows,ticketCandidates,planLabels,priceMap,ordersMap,prepareRows};
+    const api={assemblyRows,ticketCandidates,planLabels,inspectLabels,priceMap,ordersMap,prepareRows};
     if (typeof module==='object' && module.exports) module.exports=api;
     else root.OzonPicking=api;
 })(globalThis);
