@@ -58,7 +58,7 @@ async function render({doc, act, result, PDFLib, fontkit, fontBytes, crop, core}
     const fh=h-act.end;
     if(y+20+12+fh>h-15) newPage();
     box(20,[edge[0],...edge.slice(3)]);
-    put('ИТОГО: '+result.kept.length+' отправл.',(edge[0]+edge[3])/2,y+13,edge[3]-edge[0]-5);
+    put('ИТОГО:',edge[3]-4-font.widthOfTextAtSize('ИТОГО:',8)/2,y+13,edge[3]-edge[0]-5);
     [core.format(result.declared),core.format(result.value),core.format(result.weight),String(result.places)].forEach((t,i)=>put(t,center[i+3],y+13,edge[i+4]-edge[i+3]-5));
     page.drawImage(footer,{x:0,y:h-y-32-fh,width:w,height:fh});
     pdf.setTitle('Акт приёма-передачи · сверено с Excel');
