@@ -7,15 +7,15 @@
 <link rel="icon" href="../../../favicon.ico">
 <link rel="stylesheet" href="../../../assets/winter.css?v=3">
 <link rel="stylesheet" href="../../../assets/shared-css/yandex-plain.css?v=2">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 <script defer src="../../../assets/winter.js?v=3"></script>
 <script defer src="../../../vendor/pdfjs-compat.js?v=4.10.38-1"></script>
 <script defer src="../../../vendor/xlsx-0.20.3.full.min.js"></script>
 <script defer src="../../../vendor/pdf-lib.min.js"></script>
 <script defer src="../podpis-etiketok/fontkit.local.js?v=2"></script>
-<script defer src="core.js?v=1"></script>
+<script defer src="core.js?v=2"></script>
 <script defer src="export.js?v=2"></script>
-<script defer src="page.js?v=1"></script>
+<script defer src="page.js?v=2"></script>
 </head>
 <body>
 <main>
@@ -23,15 +23,13 @@
 <header><p>Яндекс Маркет</p><h1>Акт по заказам из Excel</h1>
 <p>Оставляет в акте только отправления из реестра. Исходные файлы не меняются и не отправляются на сервер.</p></header>
 <section class="inputs" aria-label="Исходные файлы">
-<label>1. Акт приёма-передачи <small>Исходный PDF из Маркета, не скан</small><input type="file" id="act" accept=".pdf,application/pdf"></label>
-<label>2. Реестр заказов <small>Excel со столбцом «Идентификатор МП» или «Идентификатор»</small><input type="file" id="excel" accept=".xlsx,.xls"></label>
+<label class="drop-file" id="act-zone"><span class="file-title">1. Акт приёма-передачи</span>
+<small>Перетащи сюда PDF из Маркета или выбери файл.</small>
+<input type="file" id="act" accept=".pdf,application/pdf"></label>
+<label class="drop-file" id="excel-zone"><span class="file-title">2. Реестр заказов</span>
+<small>Перетащи сюда Excel с идентификаторами или выбери файл.</small>
+<input type="file" id="excel" accept=".xlsx,.xls"></label>
 </section>
-<label class="mode">С чем сравнить номера из Excel?
-<select id="mode">
-<option value="both">С обоими столбцами акта</option>
-<option value="customer">С отправлением в системе заказчика</option>
-<option value="executor">С отправлением в системе исполнителя</option>
-</select></label>
 <button id="run" disabled>Сверить и собрать акт</button>
 <p id="status" role="status" aria-live="polite"></p>
 <section id="result" hidden aria-labelledby="out-title">

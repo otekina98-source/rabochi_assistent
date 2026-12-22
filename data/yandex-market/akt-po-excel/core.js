@@ -145,10 +145,10 @@ function compare(rows,ids,mode='both') {
     const counts=new Map(), kept=[], removed=[];
     for(const row of rows) {
         const keys=[...new Set(mode==='both'?[row.customer,row.executor]:[row[mode]])].filter(k=>ids.has(k));
-        if(keys.length>1) bad('Два разных идентификатора из Excel совпали с одной строкой. Выберите один столбец акта.');
+        if(keys.length>1) bad('Два разных идентификатора из Excel совпали с одной строкой. Проверьте исходные файлы.');
         if(!keys.length) { removed.push(row); continue; }
         const k=keys[0];
-        if(counts.has(k)) bad('Один идентификатор из Excel совпал с несколькими строками. Выберите один столбец акта или проверьте PDF.');
+        if(counts.has(k)) bad('Один идентификатор из Excel совпал с несколькими строками. Проверьте исходные файлы.');
         counts.set(k,ids.get(k));kept.push(row);
     }
     const missing=[...ids.keys()].filter(k=>!counts.has(k));
