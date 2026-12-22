@@ -1,34 +1,50 @@
-*{box-sizing:border-box}
-body{margin:0;background:#f8f6fb;color:#2c2440;font:16px/1.5 system-ui,sans-serif}
-main{width:min(980px,calc(100% - 36px));margin:28px auto 80px}
-.back{color:#65478c;font-weight:650;text-decoration:none}
-header{margin:20px 0;padding:20px 26px;background:#eee6ff;border:1px solid #e3d8f6;border-radius:20px}
-header p{margin:0}
-header p:first-child{color:#624493;font-weight:700}
-h1{font-size:clamp(1.7rem,5vw,2.4rem);margin:.1em 0}
-.inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.inputs label,#result{padding:18px 22px;background:#fff;border:1px solid #e6deef;border-radius:15px}
-label{display:block;font-weight:650}
-small{display:block;color:#554b66;margin:3px 0 12px;font-weight:400}
-input,button{font:inherit;max-width:100%}
-input[type=file]{width:100%;margin-top:5px}
-input::file-selector-button{background:#f5efff;color:#3b255c;border:1px solid #d5c6e7;border-radius:8px;padding:8px}
-.drop-file{min-height:132px;border:2px dashed #c9b8de!important;cursor:pointer;transition:background .15s,border-color .15s}
-.drop-file:hover,.drop-file:focus-within,.drop-file.is-dragover{background:#f4edff;border-color:#7853ac!important}
-.drop-file.is-dragover{outline:2px solid #7853ac;outline-offset:2px}
-.drop-file.has-file:not(.is-dragover){border-style:solid!important}
-.file-title{display:block}
-#run{margin-top:16px}
-button{color:white;background:#6641a2;border:0;border-radius:10px;padding:12px 20px;cursor:pointer;font-weight:700}
-button:disabled{opacity:.55;cursor:not-allowed}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #3c1582;outline-offset:3px}
-#status{min-height:1.5em}
-#status.error{color:#902823}
-#result h2{margin:0 0 4px}
-#counts{font-size:1.22rem;font-weight:700}
-#note:empty{display:none}
-details{margin:8px 0;overflow-wrap:anywhere}
-summary{cursor:pointer;color:#54337e}
-#download{margin-top:12px}
-[hidden]{display:none!important}
-@media(max-width:620px){.inputs{grid-template-columns:1fr}}
+/* Shared Yandex Market palette and components come from yandex-plain.css. */
+.act-by-excel *, .act-by-excel *::before, .act-by-excel *::after { box-sizing: border-box; }
+.act-by-excel { margin: 0; min-height: 100vh; color: var(--b-ink); line-height: 1.5; }
+.act-by-excel .container { max-width: 1400px; margin: 0 auto; padding: 30px 20px; }
+.act-by-excel .back-btn { display: inline-block; text-decoration: none; line-height: 1.25; }
+.act-by-excel .sverka-header h1 {
+  margin: 0 0 4px; font-size: clamp(1.65rem, 3vw, 2rem); line-height: 1.2;
+  letter-spacing: -.01em;
+}
+.act-by-excel .sverka-header p { margin: 0; }
+.act-by-excel .sverka-header .act-description { margin-top: 6px; max-width: 64ch; }
+
+.act-by-excel .inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.act-by-excel .panel-header { padding: 18px 20px; }
+.act-by-excel .panel-header h2 { margin: 0; font-size: 1.15rem; }
+.act-by-excel .act-panel-body { padding: 20px; }
+.act-by-excel .drop-file {
+  display: grid; place-content: center; justify-items: center; gap: 12px;
+  min-height: 140px; padding: 16px; text-align: center; cursor: pointer;
+}
+.act-by-excel .drop-file:hover { transform: none; }
+.act-by-excel .drop-file:focus-within, .act-by-excel .drop-file.is-dragover {
+  background: var(--b-soft); border-color: var(--b-dark);
+}
+.act-by-excel .drop-file.is-dragover { outline: 2px solid var(--b-text); outline-offset: 3px; }
+.act-by-excel .drop-file.has-file:not(.is-dragover) { border-style: solid; }
+.act-by-excel input[type=file] { min-width: 0; max-width: 100%; font: inherit; font-size: .92rem; color: var(--b-ink); }
+.act-by-excel input::file-selector-button {
+  margin-inline-end: 8px; padding: 10px 14px; cursor: pointer; font: inherit; font-weight: 650;
+  color: var(--b-ink); background: var(--b-main); border: 0; border-radius: 12px;
+}
+.act-by-excel input::file-selector-button:hover { background: var(--b-dark); }
+.act-by-excel :is(#run, #download) { border: 0; cursor: pointer; font: inherit; font-weight: 700; }
+.act-by-excel #run { width: 100%; margin-top: 24px; padding: 16px 20px; font-size: 1.12rem; }
+.act-by-excel #run:disabled { background: var(--b-soft); color: var(--b-text); cursor: not-allowed; }
+.act-by-excel :is(button,input,a,summary):focus-visible { outline: 2px solid var(--b-text); outline-offset: 3px; }
+.act-by-excel #status { min-height: 1.5em; }
+.act-by-excel #status.error { color: #902823; }
+.act-by-excel #result { padding: 20px; }
+.act-by-excel #result h2 { margin: 0 0 4px; }
+.act-by-excel #counts { font-size: 1.22rem; font-weight: 700; }
+.act-by-excel #note:empty { display: none; }
+.act-by-excel details { margin: 8px 0; overflow-wrap: anywhere; }
+.act-by-excel summary { cursor: pointer; color: var(--b-text); }
+.act-by-excel #download { margin-top: 12px; padding: 12px 20px; }
+.act-by-excel main [hidden] { display: none !important; }
+@media (max-width: 620px) {
+  .act-by-excel .inputs { grid-template-columns: 1fr; }
+  .act-by-excel .container, .act-by-excel .act-panel-body { padding-inline: 14px; }
+}

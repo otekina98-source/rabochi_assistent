@@ -16,20 +16,20 @@ body {
     background:
         radial-gradient(
             circle at 8% 8%,
-            rgba(210, 185, 255, 0.42),
+            color-mix(in srgb, var(--b-main) 42%, transparent),
             transparent 28%
         ),
         radial-gradient(
             circle at 92% 12%,
-            rgba(205, 175, 255, 0.35),
+            color-mix(in srgb, var(--b-main) 35%, transparent),
             transparent 25%
         ),
         radial-gradient(
             circle at 50% 100%,
-            rgba(225, 207, 255, 0.4),
+            color-mix(in srgb, var(--b-line) 40%, transparent),
             transparent 30%
         ),
-        #f5f0ff;
+        var(--b-soft, #FBF3DA);
 
     color: #000000;
 }
@@ -72,17 +72,17 @@ body {
     background:
         linear-gradient(
             145deg,
-            #eee3ff 0%,
-            #e6d5ff 48%,
-            #eee5ff 100%
+            var(--b-soft, #FBF3DA) 0%,
+            var(--b-soft, #FBF3DA) 48%,
+            var(--b-soft, #FBF3DA) 100%
         );
 
-    border: 1px solid rgba(156, 112, 220, 0.18);
+    border: 1px solid color-mix(in srgb, var(--b-dark) 18%, transparent);
 
     border-radius: 14px;
 
     box-shadow:
-        0 8px 25px rgba(126, 82, 190, 0.10),
+        0 8px 25px color-mix(in srgb, var(--b-text) 10%, transparent),
         inset 0 1px 0 rgba(255, 255, 255, 0.65);
 
     color: #000000;
@@ -101,8 +101,8 @@ body {
     background:
         linear-gradient(
             135deg,
-            #d9c2ff,
-            #cdb1f7
+            var(--b-line, #EEE0B4),
+            var(--b-line, #EEE0B4)
         );
 
     color: #000000;
@@ -167,15 +167,15 @@ body {
 
 .drop-zone {
 
-    border: 1px dashed rgba(132, 82, 210, 0.45);
+    border: 1px dashed color-mix(in srgb, var(--b-dark) 45%, transparent);
 
     border-radius: 14px;
 
     background:
         linear-gradient(
             145deg,
-            rgba(248, 244, 255, 0.82),
-            rgba(235, 220, 255, 0.78)
+            color-mix(in srgb, var(--b-bg) 82%, transparent),
+            color-mix(in srgb, var(--b-soft) 78%, transparent)
         );
 
     min-height: 128px;
@@ -211,16 +211,16 @@ body {
     background:
         linear-gradient(
             145deg,
-            #eee2ff,
-            #dfc8ff
+            var(--b-soft, #FBF3DA),
+            var(--b-line, #EEE0B4)
         );
 
-    border-color: rgba(132, 82, 210, 0.65);
+    border-color: color-mix(in srgb, var(--b-dark) 65%, transparent);
 
     transform: translateY(-2px);
 
     box-shadow:
-        0 8px 20px rgba(126, 82, 190, 0.12);
+        0 8px 20px color-mix(in srgb, var(--b-text) 12%, transparent);
 }
 
 
@@ -228,17 +228,17 @@ body {
 
 .drop-zone.dragover {
 
-    border-color: #9257dc;
+    border-color: var(--b-dark, #D6AC3C);
 
     background:
         linear-gradient(
             145deg,
-            #e3ccff,
-            #d5b7ff
+            var(--b-soft, #FBF3DA),
+            var(--b-line, #EEE0B4)
         );
 
     box-shadow:
-        0 0 0 4px rgba(155, 105, 225, 0.15);
+        0 0 0 4px color-mix(in srgb, var(--b-dark) 15%, transparent);
 }
 
 
@@ -287,9 +287,9 @@ body {
 
     height: 26px;
 
-    border: 3px solid #d5c0f5;
+    border: 3px solid var(--b-line, #EEE0B4);
 
-    border-top-color: #8d55d4;
+    border-top-color: var(--b-dark, #D6AC3C);
 
     border-radius: 50%;
 
@@ -353,9 +353,9 @@ body {
 
     border-radius: 20px;
 
-    border: 1px solid rgba(140, 90, 205, 0.22);
+    border: 1px solid color-mix(in srgb, var(--b-dark) 22%, transparent);
 
-    background: rgba(226, 207, 255, 0.75);
+    background: color-mix(in srgb, var(--b-line) 75%, transparent);
 
     color: #000000;
 
@@ -406,7 +406,7 @@ body {
 
     border: none;
 
-    background: rgba(151, 101, 218, 0.18);
+    background: color-mix(in srgb, var(--b-dark) 18%, transparent);
 
     color: #000000;
 
@@ -425,7 +425,7 @@ body {
 
 .reset-zone-btn:hover {
 
-    background: rgba(151, 101, 218, 0.30);
+    background: color-mix(in srgb, var(--b-dark) 30%, transparent);
 
     transform: translateY(-1px);
 }
@@ -457,8 +457,8 @@ body {
     background:
         linear-gradient(
             135deg,
-            #b995ed,
-            #a97bdf
+            var(--b-main, #EFC85A),
+            var(--b-main, #EFC85A)
         );
 
     color: #000000;
@@ -466,7 +466,7 @@ body {
     border-radius: 9px;
 
     box-shadow:
-        0 4px 12px rgba(126, 82, 190, 0.14);
+        0 4px 12px color-mix(in srgb, var(--b-text) 14%, transparent);
 
     transition:
         transform 0.2s,
@@ -479,14 +479,14 @@ body {
     background:
         linear-gradient(
             135deg,
-            #ad87e8,
-            #996bd4
+            var(--b-main, #EFC85A),
+            var(--b-main, #EFC85A)
         );
 
     transform: translateY(-1px);
 
     box-shadow:
-        0 6px 16px rgba(126, 82, 190, 0.18);
+        0 6px 16px color-mix(in srgb, var(--b-text) 18%, transparent);
 }
 
 .export-row .export-btn:disabled {
@@ -576,14 +576,14 @@ body {
 
     border-radius: 9px;
 
-    background: rgba(250, 247, 255, 0.85);
+    background: color-mix(in srgb, var(--b-bg) 85%, transparent);
 
     color: #000000;
 
     outline: none;
 
     box-shadow:
-        inset 0 0 0 1px rgba(139, 91, 202, 0.15);
+        inset 0 0 0 1px color-mix(in srgb, var(--b-dark) 15%, transparent);
 }
 
 .cfg-field input:focus,
@@ -592,7 +592,7 @@ body {
     background: #ffffff;
 
     box-shadow:
-        0 0 0 3px rgba(151, 101, 218, 0.18);
+        0 0 0 3px color-mix(in srgb, var(--b-dark) 18%, transparent);
 }
 
 .cfg-hint {
@@ -620,9 +620,9 @@ body {
     background:
         linear-gradient(
             90deg,
-            #9b61df,
-            #a86be8,
-            #9557da
+            var(--b-dark, #D6AC3C),
+            var(--b-main, #EFC85A),
+            var(--b-dark, #D6AC3C)
         );
 
     color: #ffffff;
@@ -632,7 +632,7 @@ body {
     font-weight: 700;
 
     box-shadow:
-        0 6px 18px rgba(126, 82, 190, 0.20);
+        0 6px 18px color-mix(in srgb, var(--b-text) 20%, transparent);
 
     transition:
         transform 0.2s,
@@ -645,7 +645,7 @@ body {
     transform: translateY(-2px);
 
     box-shadow:
-        0 9px 22px rgba(126, 82, 190, 0.25);
+        0 9px 22px color-mix(in srgb, var(--b-text) 25%, transparent);
 
     filter: brightness(1.04);
 }
@@ -685,8 +685,8 @@ body {
     background:
         linear-gradient(
             145deg,
-            rgba(235, 220, 255, 0.85),
-            rgba(221, 200, 250, 0.80)
+            color-mix(in srgb, var(--b-soft) 85%, transparent),
+            color-mix(in srgb, var(--b-line) 80%, transparent)
         );
 
     padding: 12px;
@@ -714,7 +714,7 @@ body {
     position: relative;
 
     box-shadow:
-        0 5px 16px rgba(65, 35, 100, 0.18);
+        0 5px 16px color-mix(in srgb, var(--b-text) 18%, transparent);
 
     border: none;
 
@@ -758,7 +758,7 @@ body {
 
     height: 14px;
 
-    background: rgba(224, 207, 248, 0.75);
+    background: color-mix(in srgb, var(--b-line) 75%, transparent);
 
     border: none;
 
@@ -776,8 +776,8 @@ body {
     background:
         linear-gradient(
             90deg,
-            #9b61df,
-            #c08af2
+            var(--b-dark, #D6AC3C),
+            var(--b-main, #EFC85A)
         );
 
     border-radius: 8px;
@@ -790,10 +790,10 @@ body {
     background:
         linear-gradient(
             90deg,
-            #9455d8,
-            #d28cff,
-            #9455d8,
-            #d28cff
+            var(--b-dark, #D6AC3C),
+            var(--b-main, #EFC85A),
+            var(--b-dark, #D6AC3C),
+            var(--b-main, #EFC85A)
         );
 
     background-size: 200% 100%;
@@ -867,14 +867,14 @@ body {
     background:
         linear-gradient(
             135deg,
-            #b995ed,
-            #a879df
+            var(--b-main, #EFC85A),
+            var(--b-main, #EFC85A)
         );
 
     color: #000000;
 
     box-shadow:
-        0 4px 12px rgba(126, 82, 190, 0.14);
+        0 4px 12px color-mix(in srgb, var(--b-text) 14%, transparent);
 
     transition:
         transform 0.2s,
@@ -888,7 +888,7 @@ body {
     transform: translateY(-2px);
 
     box-shadow:
-        0 7px 17px rgba(126, 82, 190, 0.20);
+        0 7px 17px color-mix(in srgb, var(--b-text) 20%, transparent);
 
     filter: brightness(1.03);
 }
@@ -916,12 +916,12 @@ body {
     background:
         linear-gradient(
             145deg,
-            #e8dbfa,
-            #ddd0f2
+            var(--b-soft, #FBF3DA),
+            var(--b-line, #EEE0B4)
         );
 
     box-shadow:
-        0 8px 25px rgba(126, 82, 190, 0.10),
+        0 8px 25px color-mix(in srgb, var(--b-text) 10%, transparent),
         inset 0 1px 0 rgba(255, 255, 255, 0.6);
 
     padding: 20px 24px;
@@ -986,11 +986,11 @@ body {
     border-radius: 10px;
 
     background:
-        rgba(242, 235, 255, 0.75);
+        color-mix(in srgb, var(--b-soft) 75%, transparent);
 
     border: none;
 
-    border-left: 4px solid rgba(148, 91, 211, 0.55);
+    border-left: 4px solid color-mix(in srgb, var(--b-dark) 55%, transparent);
 
     font-size: 0.92em;
 
@@ -1090,12 +1090,12 @@ body {
     line-height: 1.3;
 
     border-radius: 16px !important;
-    border: 2px solid #c8b6e8 !important;
+    border: 2px solid var(--b-line, #EEE0B4) !important;
 
-    background: #e6e6fa !important;
-    color: #4b3f63 !important;
+    background: var(--b-soft, #FBF3DA) !important;
+    color: var(--b-text, #7A5F12) !important;
 
-    box-shadow: 0 5px 14px rgba(120, 90, 160, 0.15);
+    box-shadow: 0 5px 14px color-mix(in srgb, var(--b-text) 15%, transparent);
 
     cursor: pointer;
     transition:
@@ -1105,14 +1105,14 @@ body {
 }
 
 :is(#exportListBtn, #downloadPickingPdfBtn):hover:not(:disabled) {
-    background: #dcd0f2 !important;
-    box-shadow: 0 8px 20px rgba(120, 90, 160, 0.22);
+    background: var(--b-line, #EEE0B4) !important;
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--b-text) 22%, transparent);
     transform: translateY(-2px);
 }
 
 :is(#exportListBtn, #downloadPickingPdfBtn):active:not(:disabled) {
     transform: translateY(0);
-    box-shadow: 0 3px 8px rgba(120, 90, 160, 0.15);
+    box-shadow: 0 3px 8px color-mix(in srgb, var(--b-text) 15%, transparent);
 }
 
 :is(#exportListBtn, #downloadPickingPdfBtn):disabled {
@@ -1136,14 +1136,14 @@ body {
     line-height: 1.3;
 
     border-radius: 18px !important;
-    border: 2px solid #b9a2df !important;
+    border: 2px solid var(--b-line, #EEE0B4) !important;
 
-    background: #d8bfe8 !important;
-    color: #382d48 !important;
+    background: var(--b-main, #EFC85A) !important;
+    color: var(--b-ink, #1d1d1f) !important;
 
     box-shadow:
-        0 7px 18px rgba(120, 90, 160, 0.22),
-        0 2px 4px rgba(120, 90, 160, 0.12);
+        0 7px 18px color-mix(in srgb, var(--b-text) 22%, transparent),
+        0 2px 4px color-mix(in srgb, var(--b-text) 12%, transparent);
 
     cursor: pointer;
     transition:
@@ -1153,11 +1153,11 @@ body {
 }
 
 #btnStartProcess:hover:not(:disabled) {
-    background: #cdb0e2 !important;
+    background: var(--b-dark, #D6AC3C) !important;
 
     box-shadow:
-        0 10px 25px rgba(120, 90, 160, 0.28),
-        0 3px 6px rgba(120, 90, 160, 0.15);
+        0 10px 25px color-mix(in srgb, var(--b-text) 28%, transparent),
+        0 3px 6px color-mix(in srgb, var(--b-text) 15%, transparent);
 
     transform: translateY(-3px);
 }
@@ -1166,7 +1166,7 @@ body {
     transform: translateY(0);
 
     box-shadow:
-        0 4px 10px rgba(120, 90, 160, 0.18);
+        0 4px 10px color-mix(in srgb, var(--b-text) 18%, transparent);
 }
 
 #btnStartProcess:disabled {
@@ -1186,7 +1186,7 @@ body {
     font-size: 14px;
     line-height: 1.45;
     text-align: center;
-    color: #756b82;
+    color: var(--b-text, #7A5F12);
 }
 
 
@@ -1231,12 +1231,12 @@ body {
     color: #000000 !important;
     text-decoration: none !important;
 
-    background: #b995ed !important;
+    background: var(--b-main, #EFC85A) !important;
 
-    border: 2px solid #9568c9 !important;
+    border: 2px solid var(--b-dark, #D6AC3C) !important;
     border-radius: 14px !important;
 
-    box-shadow: 0 5px 14px rgba(126, 82, 190, 0.18);
+    box-shadow: 0 5px 14px color-mix(in srgb, var(--b-text) 18%, transparent);
 
     cursor: pointer;
 
@@ -1247,16 +1247,16 @@ body {
 }
 
 #downloadPdfBtn:hover {
-    background: #c5a5f3 !important;
+    background: var(--b-main, #EFC85A) !important;
     color: #000000 !important;
 
     transform: translateY(-2px);
 
-    box-shadow: 0 8px 20px rgba(126, 82, 190, 0.25);
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--b-text) 25%, transparent);
 }
 
 #downloadPdfBtn:active {
     transform: translateY(0);
 
-    box-shadow: 0 4px 10px rgba(126, 82, 190, 0.18);
+    box-shadow: 0 4px 10px color-mix(in srgb, var(--b-text) 18%, transparent);
 }
