@@ -21,5 +21,5 @@ test('shared styles match their canonical sources and every tool loads one corre
             pages++;
         }
     }
-    assert.equal(pages, 14);
+    assert.equal(pages, 15);
 });
