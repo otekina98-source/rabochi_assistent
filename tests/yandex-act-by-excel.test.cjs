@@ -66,3 +66,34 @@ test('accepts the customer header when the PDF groups «системе Зака�
     label.str='системе Получателя';
     assert.throws(()=>core.parse(pages),/не найдена таблица/);
 });
+
+function signaturePage(){
+    return page([
+        item('____(____)',59,35), item('(подпись)',75,43),item('(расшифровка)',130,43),
+        item('(реквизиты доверенности представителя Исполнителя)',329,35,206),
+        item('____(____)',329,52),item('(подпись)',375,60),item('(расшифровка)',433,60)
+    ]);
+}
+
+test('reads totals on the penultimate page if only the sign-off continues on the last sheet',()=>{
+    const pages=pdfRows();
+    assert.equal(core.parse(pages).footerPage,2);
+    assert.equal(core.parse(pages).continuationPage,null);
+    pages.push(signaturePage());
+    const act=core.parse(pages);
+    assert.equal(act.rows.length,2);
+    assert.equal(act.footerPage,2);
+    assert.equal(act.continuationPage,3);
+    assert.equal(act.weightDiff,1);
+});
+
+test('rejects unknown pages instead of treating them as signature continuations',()=>{
+    for(const text of ['010024','Приложение','']) {
+        const tail=text ? signaturePage() : page([]);
+        if(text) tail.items.push(item(text,110,93));
+        assert.throws(()=>core.parse([...pdfRows(),tail]),/итоговую строку/);
+    }
+    const pages=[...pdfRows(),signaturePage()];
+    pages[1].items.find(t=>t.str==='15,05').str='15,04';
+    assert.throws(()=>core.parse(pages),/расходятся/);
+});

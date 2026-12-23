@@ -76,6 +76,17 @@ function columns(parts) {
     }
     return cells.map(v=>v.sort((a,b)=>a.y-b.y||a.x-b.x).map(p=>p.text).join(' '));
 }
+// Market can put only the end of the signature block on its last sheet.
+function isSignatureContinuation(parts) {
+    const patterns=[
+        /^[_() ]+$/,
+        /^\(?подпись\)?$/i,
+        /^\(?расшифровка\)?$/i,
+        /^\(?реквизиты доверенности представителя Исполнителя\)?$/i
+    ];
+    return parts.length>0&&parts.every(t=>t.y>0&&t.y<120&&patterns.some(re=>re.test(t.text)))&&
+        patterns.every(re=>parts.some(t=>re.test(t.text)));
+}
 function parse(pages) {
     if(!pages.length) bad('PDF не содержит страниц.');
     const {width,height}=pages[0];
@@ -99,8 +110,14 @@ function parse(pages) {
     if(!intro || start-intro.y<1) bad('Не удалось отделить шапку акта от таблицы.');
     top=Math.floor((start+intro.y)/2);
     headBottom=Math.max(...headings.map(t=>t.y))+2;
-    const last=pageGroups.at(-1).flatMap(g=>g.parts);
-    const totals=last.filter(t=>/^итого:?$/i.test(t.text));
+    const isTotal=t=>/^итого:?$/i.test(t.text);
+    let footerPage=pageGroups.length-1, continuationPage=null;
+    let last=pageGroups[footerPage].flatMap(g=>g.parts);
+    if(footerPage>0&&!last.some(isTotal)&&isSignatureContinuation(last)) {
+        continuationPage=footerPage+1;
+        last=pageGroups[--footerPage].flatMap(g=>g.parts);
+    }
+    const totals=last.filter(isTotal);
     const close=last.find(t=>/^отправления передал/i.test(t.text));
     const accepted=last.find(t=>/^отправления принял/i.test(t.text));
     if(totals.length!==1||!close||!accepted||close.y-totals[0].y<19||Math.abs(accepted.y-close.y)>10)
@@ -112,8 +129,8 @@ function parse(pages) {
     original=[fixed(totalCells[3]),fixed(totalCells[4]),fixed(totalCells[5]),integer(totalCells[6])];
     if(original.some(v=>v===null)) bad('Не удалось прочитать суммы, вес или количество мест в исходном акте.');
     if(last.some(t=>t.y>total.y+7&&t.y<end)) bad('Между итоговой строкой и подписями найден неизвестный блок.');
-    for(let j=0;j<pageGroups.length;j++) {
-        const groups=pageGroups[j].filter(g=>(j>0||g.y>headBottom)&&(j<pageGroups.length-1||g.y<total.y-7));
+    for(let j=0;j<=footerPage;j++) {
+        const groups=pageGroups[j].filter(g=>(j>0||g.y>headBottom)&&(j<footerPage||g.y<total.y-7));
         const count=rows.length;
         for(const g of groups) {
             const c=columns(g.parts);
@@ -131,7 +148,7 @@ function parse(pages) {
     if(sums.declared!==original[0]||sums.value!==original[1]||sums.places!==original[3]||
         Math.abs(sums.weight-original[2])>Math.ceil(rows.length/2))
         bad('Суммы прочитанных строк существенно расходятся с исходным итогом. PDF не создан.');
-    return {rows,top,end,width,height,weightDiff:sums.weight-original[2]};
+    return {rows,top,end,width,height,footerPage:footerPage+1,continuationPage,weightDiff:sums.weight-original[2]};
 }
 function sum(rows) {
     const out={declared:0,value:0,weight:0,places:0};

@@ -21,7 +21,7 @@ async function render({doc, act, result, PDFLib, fontkit, fontBytes, crop, core}
     pdf.registerFontkit(fontkit);
     const font=await pdf.embedFont(fontBytes,{subset:true});
     const top=await pdf.embedPng(await crop(await doc.getPage(1),0,act.top));
-    const footer=await pdf.embedPng(await crop(await doc.getPage(doc.numPages),act.end,act.height));
+    const footer=await pdf.embedPng(await crop(await doc.getPage(act.footerPage),act.end,act.height));
     const {width:w,height:h}=act;
     const edge=core.edges, center=core.cent, ink=PDFLib.rgb(.12,.12,.12), line=PDFLib.rgb(.45,.45,.45);
     let page,y;
@@ -47,20 +47,29 @@ async function render({doc, act, result, PDFLib, fontkit, fontBytes, crop, core}
         headers.forEach((texts,i)=>texts.forEach((t,j)=>put(t,(edge[i]+edge[i+1])/2,y+24+(j-(texts.length-1)/2)*10,edge[i+1]-edge[i]-4,7.5)));
         y+=41;
     }
+    const split=act.continuationPage!==null;
+    const fh=h-act.end, rowHeight=split?11:12, gap=split?7:12;
+    const footerHeight=20+gap+fh;
     newPage(true);
     for(const [i,row] of result.kept.entries()) {
-        if(y+12>h-33) newPage();
-        box(12);
+        const last=i===result.kept.length-1;
+        if(y+rowHeight>h-33 || (split&&last&&y+rowHeight+footerHeight>h-15)) newPage();
+        box(rowHeight);
         const vals=[String(i+1),row.customer,row.executor,core.format(row.declared),core.format(row.value),core.format(row.weight),String(row.places)];
-        vals.forEach((t,k)=>put(t,center[k],y+9,edge[k+1]-edge[k]-5));
-        y+=12;
+        vals.forEach((t,k)=>put(t,center[k],y+rowHeight-3,edge[k+1]-edge[k]-5));
+        y+=rowHeight;
     }
-    const fh=h-act.end;
-    if(y+20+12+fh>h-15) newPage();
+    if(y+footerHeight>h-15) newPage();
+    if(y+footerHeight>h-15) throw new Error('Блок подписей не помещается на странице. PDF не создан.');
     box(20,[edge[0],...edge.slice(3)]);
     put('ИТОГО:',edge[3]-4-font.widthOfTextAtSize('ИТОГО:',8)/2,y+13,edge[3]-edge[0]-5);
     [core.format(result.declared),core.format(result.value),core.format(result.weight),String(result.places)].forEach((t,i)=>put(t,center[i+3],y+13,edge[i+4]-edge[i+3]-5));
-    page.drawImage(footer,{x:0,y:h-y-32-fh,width:w,height:fh});
+    page.drawImage(footer,{x:0,y:h-y-footerHeight,width:w,height:fh});
+    if(split) {
+        const original=await PDFLib.PDFDocument.load(await doc.getData(),{updateMetadata:false});
+        const [tail]=await pdf.copyPages(original,[act.continuationPage-1]);
+        pdf.addPage(tail);
+    }
     pdf.setTitle('Акт приёма-передачи · сверено с Excel');
     return await pdf.save();
 }
