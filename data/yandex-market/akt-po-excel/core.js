@@ -85,11 +85,12 @@ function parse(pages) {
     let top,end,original,headBottom;
     const pageGroups=pages.map(p=>buckets(p.items,height));
     const first=pageGroups[0].flatMap(g=>g.parts);
+    if(!first.length) bad('В PDF нет читаемого текста. Загрузите оригинальный акт из Яндекс Маркета: сканы не поддерживаются.');
     const header=first.find(t=>matches(t,/^№\s*Отправления в/i)&&t.x<175);
     if(!header || !first.some(t=>/акт при[её]ма-передачи/i.test(t.text)) ||
-        ![/^Заказчика$/i,/^Исполнителя$/i,/^Стоимость всех$/i,/^Объявленная$/i,/^Вес,?$/i,/^мест,?$/i]
+        ![/^(?:в\s+)?(?:системе\s+)?Заказчика$/i,/^Исполнителя$/i,/^Стоимость всех$/i,/^Объявленная$/i,/^Вес,?$/i,/^мест,?$/i]
             .every(re=>first.some(t=>Math.abs(t.y-header.y)<35&&matches(t,re))))
-        bad('В PDF не найдена нужная таблица акта Яндекс Маркета. Скан не поддерживается.');
+        bad('В PDF не найдена таблица отправлений в поддерживаемом формате акта Яндекс Маркета.');
     const headings=first.filter(t=>t.y>=header.y-15&&t.y<=header.y+29);
     const start=Math.min(...headings.map(t=>t.y-t.h));
     // The title, both barcodes, addressees and entire explanatory paragraph

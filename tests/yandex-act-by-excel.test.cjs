@@ -53,5 +53,16 @@ test('rejects broken sequence or unsupported scans rather than dropping a row',(
     const pages=pdfRows();
     pages[1].items[0].str='3';
     assert.throws(()=>core.parse(pages),/строку № 2/);
-    assert.throws(()=>core.parse([page([])]),/не найдена/);
+    assert.throws(()=>core.parse([page([])]),/нет читаемого текста/);
+});
+
+test('accepts the customer header when the PDF groups «системе Заказчика» as one text run',()=>{
+    const pages=pdfRows();
+    const label=pages[0].items.find(t=>t.str==='Заказчика');
+    label.str='системе Заказчика';
+    label.transform[4]=89;
+    label.width=76;
+    assert.equal(core.parse(pages).rows.length,2);
+    label.str='системе Получателя';
+    assert.throws(()=>core.parse(pages),/не найдена таблица/);
 });
