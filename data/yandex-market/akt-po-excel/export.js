@@ -15,13 +15,27 @@ async function source(task,onProgress) {
     }
     return {doc,pages};
 }
+// Keep any mark, including faint print or a stamp, and trim only blank
+// paper after the last painted row. Read small bands to bound memory.
+function inkHeight(context,width,height) {
+    for(let end=height;end>0;) {
+        const start=Math.max(0,end-64),data=context.getImageData(0,start,width,end-start).data;
+        for(let i=data.length-4;i>=0;i-=4) {
+            if(data[i]!==255||data[i+1]!==255||data[i+2]!==255)
+                return start+Math.floor(i/(width*4))+1;
+        }
+        end=start;
+    }
+    return 0;
+}
 async function render({doc, act, result, PDFLib, fontkit, fontBytes, crop, core}) {
     if(!result.kept.length || result.missing.length) throw new Error('PDF не сформирован: в акте должны найтись все заказы из Excel.');
     const pdf=await PDFLib.PDFDocument.create();
     pdf.registerFontkit(fontkit);
     const font=await pdf.embedFont(fontBytes,{subset:true});
     const top=await pdf.embedPng(await crop(await doc.getPage(1),0,act.top));
-    const footer=await pdf.embedPng(await crop(await doc.getPage(act.footerPage),act.end,act.height));
+    const footerRaster=await crop(await doc.getPage(act.footerPage),act.end,act.height,true);
+    const footer=await pdf.embedPng(footerRaster.bytes);
     const {width:w,height:h}=act;
     const edge=core.edges, center=core.cent, ink=PDFLib.rgb(.12,.12,.12), line=PDFLib.rgb(.45,.45,.45);
     let page,y;
@@ -48,12 +62,13 @@ async function render({doc, act, result, PDFLib, fontkit, fontBytes, crop, core}
         y+=41;
     }
     const split=act.continuationPage!==null;
-    const fh=h-act.end, rowHeight=split?11:12, gap=split?7:12;
+    const fh=footerRaster.height, rowHeight=split?11:12, gap=split?7:12;
     const footerHeight=20+gap+fh;
+    const lastRowFitsNewPage=67+rowHeight+footerHeight<=h-15;
     newPage(true);
     for(const [i,row] of result.kept.entries()) {
         const last=i===result.kept.length-1;
-        if(y+rowHeight>h-33 || (split&&last&&y+rowHeight+footerHeight>h-15)) newPage();
+        if(y+rowHeight>h-33 || (last&&lastRowFitsNewPage&&y+rowHeight+footerHeight>h-15)) newPage();
         box(rowHeight);
         const vals=[String(i+1),row.customer,row.executor,core.format(row.declared),core.format(row.value),core.format(row.weight),String(row.places)];
         vals.forEach((t,k)=>put(t,center[k],y+rowHeight-3,edge[k+1]-edge[k]-5));
@@ -73,6 +88,6 @@ async function render({doc, act, result, PDFLib, fontkit, fontBytes, crop, core}
     pdf.setTitle('Акт приёма-передачи · сверено с Excel');
     return await pdf.save();
 }
-const api={source,render};
+const api={source,render,inkHeight};
 if(typeof module==='object'&&module.exports) module.exports=api; else root.ActByExcelPDF=api;
 })(globalThis);

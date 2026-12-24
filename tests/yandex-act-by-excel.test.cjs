@@ -97,3 +97,16 @@ test('rejects unknown pages instead of treating them as signature continuations'
     pages[1].items.find(t=>t.str==='15,05').str='15,04';
     assert.throws(()=>core.parse(pages),/расходятся/);
 });
+
+test('signature footer trims only blank trailing rows, preserving even a pale lower mark',()=>{
+    const {inkHeight}=require('../data/yandex-market/akt-po-excel/export.js');
+    const width=3,height=146;
+    const context=last=>({getImageData(_x,y,w,span){
+        const data=new Uint8ClampedArray(w*span*4).fill(255);
+        if(last>=y&&last<y+span)data[((last-y)*w+2)*4+1]=254;
+        return {data};
+    }});
+    assert.equal(inkHeight(context(25),width,height),26);
+    assert.equal(inkHeight(context(145),width,height),146);
+    assert.equal(inkHeight(context(-1),width,height),0);
+});

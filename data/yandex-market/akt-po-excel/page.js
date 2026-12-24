@@ -58,17 +58,30 @@ for(const [key,ext,format] of [
 for(const type of ['dragover','drop']) document.addEventListener(type,e=>{
     if(Array.from(e.dataTransfer?.types||[]).includes('Files')) e.preventDefault();
 });
-async function crop(page,top,bottom){
-    const viewport=page.getViewport({scale:5});
+async function crop(page,top,bottom,trimBottom=false){
+    const scale=5,viewport=page.getViewport({scale});
     const canvas=document.createElement('canvas');
     canvas.width=Math.ceil(viewport.width);
-    canvas.height=Math.ceil((bottom-top)*5);
+    canvas.height=Math.ceil((bottom-top)*scale);
+    let output=canvas;
     try {
-        await page.render({canvasContext:canvas.getContext('2d',{alpha:false}),viewport,transform:[1,0,0,1,0,-top*5],background:'#fff'}).promise;
-        const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+        const context=canvas.getContext('2d',{alpha:false,willReadFrequently:trimBottom});
+        await page.render({canvasContext:context,viewport,transform:[1,0,0,1,0,-top*scale],background:'#fff'}).promise;
+        if(trimBottom){
+            const ink=exporter.inkHeight(context,canvas.width,canvas.height);
+            if(!ink)throw new Error('В исходном акте не отобразился блок подписей.');
+            const height=Math.min(canvas.height,ink+Math.ceil(2*scale));
+            if(height<canvas.height){
+                output=document.createElement('canvas');
+                output.width=canvas.width;output.height=height;
+                output.getContext('2d',{alpha:false}).drawImage(canvas,0,0,output.width,height,0,0,output.width,height);
+            }
+        }
+        const blob=await new Promise(r=>output.toBlob(r,'image/png'));
         if(!blob) throw new Error('Не удалось сохранить шапку или подписи из исходного акта.');
-        return new Uint8Array(await blob.arrayBuffer());
-    } finally { canvas.width=canvas.height=0; }
+        const bytes=new Uint8Array(await blob.arrayBuffer());
+        return trimBottom ? {bytes,height:output.height/scale} : bytes;
+    } finally { canvas.width=canvas.height=0; if(output!==canvas)output.width=output.height=0; }
 }
 const textIds=rows=>rows.map(r=>r.customer===r.executor?r.customer:r.customer+' / '+r.executor).join(', ');
 $('run').addEventListener('click',async()=>{
