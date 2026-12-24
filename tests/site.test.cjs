@@ -25,7 +25,7 @@ test('marketplace tools render native links; there is no search', () => {
     for (const file of ['data/general/instructions.js','data/yandex-market/checks.js','data/wildberries/checks.js','data/ozon/checks.js','app.js']) vm.runInContext(read(file),context,{filename:file});
     listeners.DOMContentLoaded();
     const links = [...grid.innerHTML.matchAll(/<a href="([^"]+)"/g)];
-    assert.equal(links.length,14);
+    assert.equal(links.length,15);
     for(const [,url] of links) assert.ok(fs.existsSync(path.join(root,url)),url);
     assert.doesNotMatch(grid.innerHTML,/onclick=/);
     assert.doesNotMatch(read('index.html')+read('app.js')+read('styles.css'),/searchInput|setupSearch|search-box/);

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сформировать акт · Яндекс Маркет</title>
+<link rel="icon" href="../../../favicon.ico">
+<link rel="stylesheet" href="../../../assets/winter.css?v=3">
+<link rel="stylesheet" href="../../../assets/shared-css/yandex-plain.css?v=2">
+<link rel="stylesheet" href="../akt-po-excel/style.css?v=3">
+<script defer src="../../../assets/winter.js?v=3"></script>
+<script defer src="../../../vendor/pdfjs-compat.js?v=4.10.38-1"></script>
+<script defer src="../../../vendor/xlsx-0.20.3.full.min.js"></script>
+<script defer src="../../../vendor/pdf-lib.min.js"></script>
+<script defer src="../podpis-etiketok/fontkit.local.js?v=2"></script>
+<script defer src="../akt-po-excel/core.js?v=4"></script>
+<script defer src="core.js?v=1"></script>
+<script defer src="export.js?v=1"></script>
+<script defer src="page.js?v=1"></script>
+</head>
+<body class="act-by-excel">
+<main class="container">
+<a class="back-btn" href="../../../index.html">← В меню</a>
+<header class="sverka-header">
+<h1>📄 Сформировать акт</h1>
+<p class="subtitle">Яндекс Маркет</p>
+<p class="act-description">Берёт отправления, стоимость, вес и места из Excel. Из образца сохраняет оформление и реквизиты. Файлы остаются в браузере.</p>
+</header>
+<section class="inputs" aria-label="Исходные файлы">
+<div class="panel">
+<div class="panel-header"><h2>📄 Образец акта</h2></div>
+<div class="act-panel-body">
+<label class="upload-area drop-file" id="act-zone">
+<span>Перетащите неподписанный PDF из Маркета или выберите файл.</span>
+<input type="file" id="act" accept=".pdf,application/pdf" aria-label="Выбрать PDF акта"></label>
+</div>
+</div>
+<div class="panel">
+<div class="panel-header"><h2>📋 Реестр заказов</h2></div>
+<div class="act-panel-body">
+<label class="upload-area drop-file" id="excel-zone">
+<span>Перетащите Excel с идентификаторами, суммой, весом и количеством.</span>
+<input type="file" id="excel" accept=".xlsx,.xls" aria-label="Выбрать Excel с заказами"></label>
+</div>
+</div>
+</section>
+<button class="start-btn" id="run" disabled>Сформировать акт</button>
+<p id="status" role="status" aria-live="polite"></p>
+<section class="panel" id="result" hidden aria-labelledby="out-title">
+<h2 id="out-title">Готовый акт</h2>
+<p id="counts"></p><p id="totals"></p><p id="note"></p>
+<button class="export-btn primary" id="download" hidden>Скачать новый акт · PDF</button>
+</section>
+</main>
+</body>
+</html>
