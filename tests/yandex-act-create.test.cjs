@@ -37,7 +37,7 @@ test('rejects duplicate orders, missing fields, invalid numbers and ambiguous in
 });
 
 test('uses the Moscow date even when UTC is still on the previous day',()=>{
-    assert.deepEqual(act.dateParts(new Date('2026-12-24T21:15:00Z')),{number:'25.12.2026',written:'25 декабря 2026'});
+    assert.deepEqual(act.dateParts(new Date('2026-12-24T21:15:00Z')),{number:'25.12.2026',reference:'25122026',written:'25 декабря 2026'});
 });
 
 test('accepts a source PDF standard header/footer but does not permit unknown signature text',()=>{

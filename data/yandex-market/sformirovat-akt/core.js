@@ -84,7 +84,7 @@ function dateParts(now=new Date()){
     const pieces=Object.fromEntries(new Intl.DateTimeFormat('ru-RU',{timeZone:tz,day:'2-digit',month:'2-digit',year:'numeric'}).formatToParts(now).map(p=>[p.type,p.value]));
     const number=pieces.day+'.'+pieces.month+'.'+pieces.year;
     const months=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
-    return {number,written:Number(pieces.day)+' '+months[Number(pieces.month)-1]+' '+pieces.year};
+    return {number,reference:number.replace(/\./g,''),written:Number(pieces.day)+' '+months[Number(pieces.month)-1]+' '+pieces.year};
 }
 const footerAllowed=t=>/^[_() ]+$|^\(?подпись\)?$|^\(?расшифровка\)?$|^\(?реквизиты доверенности представителя Исполнителя\)?$|^Отправления передал\s*\(Отправитель\):$|^Отправления принял\s*\(Исполнитель\):$/i.test(t);
 function template(pages,source){

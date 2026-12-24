@@ -58,12 +58,12 @@ async function render({doc,source,layout,data,date,PDFLib,fontkit,fontBytes,crop
         page=pdf.addPage([w,h]);
         if(first){
             image(body,bodyStart,tableEnd-bodyStart);
-            const title=layout.title.text.replace(/№.*$/,'№'+date.number+' от '+date.written);
+            const title=layout.title.text.replace(/№.*$/,'№'+date.reference+' от '+date.written);
             write(title,w/2,layout.title.y,w-100,layout.title.h);
             const left=layout.act.text.split('№')[0].trim();
             const right=layout.sender.text.split('№')[0].trim();
-            write(left+' №'+date.number,layout.act.x,layout.act.y,190,layout.act.h,'left');
-            write(right+' №'+date.number,layout.sender.x+layout.sender.w,layout.sender.y,190,layout.sender.h,'right');
+            write(left+' №'+date.reference,layout.act.x,layout.act.y,190,layout.act.h,'left');
+            write(right+' №'+date.reference,layout.sender.x+layout.sender.w,layout.sender.y,190,layout.sender.h,'right');
             y=tableEnd;
         }else{
             const height=tableEnd-source.top;
@@ -93,7 +93,7 @@ async function render({doc,source,layout,data,date,PDFLib,fontkit,fontBytes,crop
         const [tail]=await pdf.copyPages(original,[source.continuationPage-1]);
         pdf.addPage(tail);
     }
-    pdf.setTitle('Акт приёма-передачи №'+date.number);
+    pdf.setTitle('Акт приёма-передачи №'+date.reference);
     return pdf.save();
 }
 const api={readSource,verifyAnnotations,render};
