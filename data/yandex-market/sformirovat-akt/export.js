@@ -25,7 +25,7 @@ function verifyAnnotations(pages,source,layout,edges){
     });
     if(!allGood)throw new Error('В образце есть пометки вне таблицы или подпись. Нужен неподписанный PDF из Маркета.');
 }
-async function render({doc,source,layout,data,date,PDFLib,fontkit,fontBytes,crop,format}){
+async function render({doc,source,layout,data,date,numbers,PDFLib,fontkit,fontBytes,crop,format}){
     const pdf=await PDFLib.PDFDocument.create();
     pdf.registerFontkit(fontkit);
     const font=await pdf.embedFont(fontBytes,{subset:true});
@@ -58,12 +58,12 @@ async function render({doc,source,layout,data,date,PDFLib,fontkit,fontBytes,crop
         page=pdf.addPage([w,h]);
         if(first){
             image(body,bodyStart,tableEnd-bodyStart);
-            const title=layout.title.text.replace(/№.*$/,'№'+date.reference+' от '+date.written);
+            const title=layout.title.text.replace(/№.*$/,'№'+numbers.shipment+' от '+date.written);
             write(title,w/2,layout.title.y,w-100,layout.title.h);
             const left=layout.act.text.split('№')[0].trim();
             const right=layout.sender.text.split('№')[0].trim();
-            write(left+' №'+date.reference,layout.act.x,layout.act.y,190,layout.act.h,'left');
-            write(right+' №'+date.reference,layout.sender.x+layout.sender.w,layout.sender.y,190,layout.sender.h,'right');
+            write(left+' №'+numbers.app,layout.act.x,layout.act.y,190,layout.act.h,'left');
+            write(right+' №'+numbers.sender,layout.sender.x+layout.sender.w,layout.sender.y,190,layout.sender.h,'right');
             y=tableEnd;
         }else{
             const height=tableEnd-source.top;
@@ -93,7 +93,7 @@ async function render({doc,source,layout,data,date,PDFLib,fontkit,fontBytes,crop
         const [tail]=await pdf.copyPages(original,[source.continuationPage-1]);
         pdf.addPage(tail);
     }
-    pdf.setTitle('Акт приёма-передачи №'+date.reference);
+    pdf.setTitle('Акт приёма-передачи №'+numbers.app);
     return pdf.save();
 }
 const api={readSource,verifyAnnotations,render};

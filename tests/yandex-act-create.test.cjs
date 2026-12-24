@@ -37,7 +37,7 @@ test('rejects duplicate orders, missing fields, invalid numbers and ambiguous in
 });
 
 test('uses the Moscow date even when UTC is still on the previous day',()=>{
-    assert.deepEqual(act.dateParts(new Date('2026-12-24T21:15:00Z')),{number:'25.12.2026',reference:'25122026',written:'25 декабря 2026'});
+    assert.deepEqual(act.dateParts(new Date('2026-12-24T21:15:00Z')),{number:'25.12.2026',written:'25 декабря 2026'});
 });
 
 test('accepts a source PDF standard header/footer but does not permit unknown signature text',()=>{
@@ -45,7 +45,7 @@ test('accepts a source PDF standard header/footer but does not permit unknown si
     const pages=[{height:842,items:[
         item('Акт приема-передачи Отправления №TMU12345 от 25 декабря 2026',140,55),
         item('АПП №12345',95,111),item('Отправитель №12345',405,111),
-        item('Заказчик: пример',59,124),item('шт.',510,236),item('1',70,248),
+        item('Заказчик: пример №000123',59,124),item('шт.',510,236),item('1',70,248),
         item('Отправления передал (Отправитель):',60,300),
         item('Отправления принял (Исполнитель):',330,300),item('(подпись)',75,330)
     ]}];
@@ -66,4 +66,19 @@ test('ignores legacy highlights and their own popups only in the discarded table
     assert.doesNotThrow(()=>ex.verifyAnnotations([{annotations}],source,layout,edges));
     annotations[0].top=120;
     assert.throws(()=>ex.verifyAnnotations([{annotations}],source,layout,edges),/вне таблицы/);
+});
+
+test('retains independently entered numbers and reads the sender from the actual customer line',()=>{
+    const item=(str,x,y)=>({str,transform:[7,0,0,7,x,y]});
+    const items=[
+        item('Отправитель №111111',401,730),
+        item('Заказчик:',59,718),item('ПРИМЕР',116,718),item('№',175,718),item('000987',183,718),
+        item('Грузоотправитель (Отправитель): ПРИМЕР №555555',59,705)
+    ];
+    const customer=act.customerNumber(items);
+    assert.deepEqual(act.numbers('TMU00234','000765',customer),{shipment:'TMU00234',app:'000765',sender:'000987'});
+    assert.throws(()=>act.customerNumber(items.filter(x=>x.str!=='000987')),/не найден номер/);
+    assert.throws(()=>act.numbers('','000765',customer),/номер отправления/);
+    assert.throws(()=>act.numbers('TMU00234','',customer),/номер АПП/);
+    assert.throws(()=>act.numbers('TMU00234','000765',''),/Заказчик/);
 });

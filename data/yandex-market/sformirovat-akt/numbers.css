@@ -1,0 +1,9 @@
+.act-by-excel .act-numbers { min-inline-size: 0; margin: 20px 0 0; padding: 14px 20px 18px; }
+.act-by-excel .act-numbers legend { padding: 0 8px; font-size: 1.08rem; font-weight: 750; color: var(--b-ink); }
+.act-number-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
+.act-number-fields label { display: grid; gap: 6px; min-width: 0; align-content: start; font-weight: 650; }
+.act-number-fields input { min-width: 0; width: 100%; padding: 11px 12px; font: inherit; border: 1px solid var(--b-dark); border-radius: 10px; background: #fff; color: var(--b-ink); }
+.act-number-fields input[readonly] { background: var(--b-soft); }
+.act-number-fields input[aria-invalid="true"] { border-color: #902823; }
+.act-number-fields small { font-size: .82rem; font-weight: 400; }
+@media (max-width: 650px) { .act-number-fields { grid-template-columns: 1fr; } }

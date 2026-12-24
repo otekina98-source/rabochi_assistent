@@ -8,15 +8,16 @@
 <link rel="stylesheet" href="../../../assets/winter.css?v=3">
 <link rel="stylesheet" href="../../../assets/shared-css/yandex-plain.css?v=2">
 <link rel="stylesheet" href="../akt-po-excel/style.css?v=3">
+<link rel="stylesheet" href="numbers.css?v=1">
 <script defer src="../../../assets/winter.js?v=3"></script>
 <script defer src="../../../vendor/pdfjs-compat.js?v=4.10.38-1"></script>
 <script defer src="../../../vendor/xlsx-0.20.3.full.min.js"></script>
 <script defer src="../../../vendor/pdf-lib.min.js"></script>
 <script defer src="../podpis-etiketok/fontkit.local.js?v=2"></script>
 <script defer src="../akt-po-excel/core.js?v=4"></script>
-<script defer src="core.js?v=2"></script>
-<script defer src="export.js?v=2"></script>
-<script defer src="page.js?v=1"></script>
+<script defer src="core.js?v=3"></script>
+<script defer src="export.js?v=3"></script>
+<script defer src="page.js?v=2"></script>
 </head>
 <body class="act-by-excel">
 <main class="container">
@@ -44,6 +45,14 @@
 </div>
 </div>
 </section>
+<fieldset class="panel act-numbers">
+<legend>Номера для нового акта</legend>
+<div class="act-number-fields">
+<label>Номер отправления <input id="shipment-number" type="text" maxlength="30" autocomplete="off" spellcheck="false" required aria-describedby="shipment-help"><small id="shipment-help">Пойдёт в заголовок акта</small></label>
+<label>Номер АПП (номер акта) <input id="app-number" type="text" maxlength="30" autocomplete="off" spellcheck="false" required aria-describedby="app-help"><small id="app-help">Пойдёт в строку «АПП №»</small></label>
+<label>Отправитель № <input id="sender-number" type="text" readonly placeholder="Подставится из образца" aria-describedby="sender-help"><small id="sender-help">Берётся из строки «Заказчик»</small></label>
+</div>
+</fieldset>
 <button class="start-btn" id="run" disabled>Сформировать акт</button>
 <p id="status" role="status" aria-live="polite"></p>
 <section class="panel" id="result" hidden aria-labelledby="out-title">

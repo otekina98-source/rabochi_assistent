@@ -79,12 +79,31 @@ function read(book,xlsx){
     if(rows.length>15000)bad('В одном акте поддерживается до 15 000 заказов.');
     return {rows,totals};
 }
+function customerNumber(items){
+    const parts=items.filter(v=>norm(v.str)&&Array.isArray(v.transform)).map(v=>({text:norm(v.str),x:v.transform[4],y:v.transform[5]}));
+    const starts=parts.filter(v=>/^Заказчик(?:\s*:|$)/i.test(v.text)&&v.x>=40&&v.x<150);
+    if(starts.length!==1)bad('В образце не удалось однозначно прочитать строку «Заказчик».');
+    const start=starts[0];
+    const line=parts.filter(v=>Math.abs(v.y-start.y)<1.2&&v.x>=start.x).sort((a,b)=>a.x-b.x).map(v=>v.text).join(' ');
+    const match=line.match(/^Заказчик\s*:[^№]+№\s*(\d{1,24})\s*$/i);
+    if(!match)bad('В строке «Заказчик» не найден номер после знака №.');
+    return match[1];
+}
+function validNumber(input){
+    return /^[\p{L}\p{N}][\p{L}\p{N}._/-]{0,29}$/u.test(String(input??'').trim());
+}
+function numbers(shipment,app,customer){
+    if(!validNumber(shipment))bad('Введите номер отправления: до 30 букв, цифр, точек, дефисов или слешей без пробелов.');
+    if(!validNumber(app))bad('Введите номер АПП: до 30 букв, цифр, точек, дефисов или слешей без пробелов.');
+    if(!/^\d{1,24}$/.test(customer))bad('Загрузите образец с номером в строке «Заказчик».');
+    return {shipment:String(shipment).trim(),app:String(app).trim(),sender:customer};
+}
 function dateParts(now=new Date()){
     const tz='Europe/Moscow';
     const pieces=Object.fromEntries(new Intl.DateTimeFormat('ru-RU',{timeZone:tz,day:'2-digit',month:'2-digit',year:'numeric'}).formatToParts(now).map(p=>[p.type,p.value]));
     const number=pieces.day+'.'+pieces.month+'.'+pieces.year;
     const months=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
-    return {number,reference:number.replace(/\./g,''),written:Number(pieces.day)+' '+months[Number(pieces.month)-1]+' '+pieces.year};
+    return {number,written:Number(pieces.day)+' '+months[Number(pieces.month)-1]+' '+pieces.year};
 }
 const footerAllowed=t=>/^[_() ]+$|^\(?подпись\)?$|^\(?расшифровка\)?$|^\(?реквизиты доверенности представителя Исполнителя\)?$|^Отправления передал\s*\(Отправитель\):$|^Отправления принял\s*\(Исполнитель\):$/i.test(t);
 function template(pages,source){
@@ -102,8 +121,8 @@ function template(pages,source){
     const footer=items(pages[source.footerPage-1]).filter(v=>v.y>=source.end);
     if(!footer.length||footer.some(v=>!footerAllowed(v.text)))bad('В конце акта найдено заполненное или нестандартное поле. Используйте неподписанный PDF из Маркета.');
     const footerEnd=Math.min(source.height,Math.ceil(Math.max(...footer.map(v=>v.y))+10));
-    return {title,act,sender,bodyStart,tableEnd,footerEnd};
+    return {title,act,sender,bodyStart,tableEnd,footerEnd,customerNumber:customerNumber(pages[0].items)};
 }
-const api={read,format,dateParts,template};
+const api={read,format,dateParts,template,customerNumber,validNumber,numbers};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.YmActCreate=api;
 })(globalThis);
